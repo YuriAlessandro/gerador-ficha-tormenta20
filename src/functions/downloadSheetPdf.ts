@@ -29,6 +29,7 @@ import {
   getSheetFundamentalista,
 } from './powers/fundamentalista';
 import { serializeJournalForPdf } from './playerJournal';
+import { getNarrativeText, NARRATIVE_FIELDS } from './characterNarrative';
 import { getPowerDisplayName, getPowerDisplayText } from './powers/powerText';
 import {
   getDerivedSpellCircle,
@@ -175,6 +176,10 @@ const buildExtraSections = (
   const push = (title: string, body: string) => {
     if (body.trim()) sections.push({ title, body: sanitizeForWinAnsi(body) });
   };
+
+  NARRATIVE_FIELDS.forEach(({ key, label }) => {
+    push(label, getNarrativeText(sheet.narrative, key).trim());
+  });
 
   // Diário do Jogador. As anotações livres só saem quando NÃO há diário: uma
   // ficha migrada mantém `sheet.notes` em disco como rede de segurança, e

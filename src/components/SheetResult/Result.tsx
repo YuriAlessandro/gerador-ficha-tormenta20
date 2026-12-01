@@ -12,6 +12,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import SettingsIcon from '@mui/icons-material/Settings';
 import {
   Box,
+  Button,
   Card,
   Chip,
   Container,
@@ -29,6 +30,7 @@ import {
   Snackbar,
 } from '@mui/material';
 import styled from '@emotion/styled';
+import { normalizeNarrative } from '@/functions/characterNarrative';
 import {
   MOREAU_HERITAGES,
   MoreauHeritageName,
@@ -177,6 +179,7 @@ import PoderCapturadoEditDrawer from './EditDrawers/PoderCapturadoEditDrawer';
 import PoderCapturadoAction from './PoderCapturadoAction';
 import LevelUpWizardModal from '../LevelUpWizard/LevelUpWizardModal';
 import CharacterSheet, {
+  CharacterNarrative,
   DamageReduction,
   EnabledManeuver,
   ManeuverId,
@@ -239,6 +242,7 @@ import {
 } from '../../premium/components/PlayerJournal';
 import { PlayerJournal } from '../../interfaces/PlayerJournal';
 import NotesDialog from './NotesDialog';
+import NarrativeDialog from './NarrativeDialog';
 import SheetNotesCard from './SheetNotesCard';
 import RestDialog, { RestConfirmConfig } from './RestDialog';
 import {
@@ -314,7 +318,7 @@ interface ResultProps {
    * parâmetro `?theme=` da URL, que pode divergir da preferência do usuário.
    */
   isDarkMode: boolean;
-  onSheetUpdate?: (updatedSheet: CharacterSheet) => void;
+  onSheetUpdate?: (updatedSheet: CharacterSheet) => void | Promise<unknown>;
   /**
    * Layout a usar no lugar do resolvido a partir da ficha. Existe para o
    * preview ao vivo do editor; nenhuma das telas normais passa isto.
@@ -355,6 +359,7 @@ const Result: React.FC<ResultProps> = (props) => {
   const [restDialogOpen, setRestDialogOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [narrativeSheetId, setNarrativeSheetId] = useState<string | null>(null);
   const [companionModalOpen, setCompanionModalOpen] = useState(false);
   const [companionCreationOpen, setCompanionCreationOpen] = useState(false);
   const [companionEditOpen, setCompanionEditOpen] = useState(false);
@@ -824,6 +829,7 @@ const Result: React.FC<ResultProps> = (props) => {
   // Close all edit drawers when editing capability is lost (e.g. socket disconnect)
   React.useEffect(() => {
     if (!onSheetUpdate) {
+      setNarrativeSheetId(null);
       setSheetInfoDrawerOpen(false);
       setSkillsDrawerOpen(false);
       setBackpackOpen(false);
@@ -888,6 +894,20 @@ const Result: React.FC<ResultProps> = (props) => {
     },
     [handleSheetInfoUpdate]
   );
+
+  const handleNarrativeSave = async (
+    narrative: CharacterNarrative | undefined
+  ): Promise<boolean> => {
+    if (!onSheetUpdate) return false;
+
+    const updatedSheet = { ...currentSheet, narrative };
+    if ((await onSheetUpdate(updatedSheet)) === false) return false;
+
+    setCurrentSheet((latest) =>
+      latest.id === updatedSheet.id ? { ...latest, narrative } : latest
+    );
+    return true;
+  };
 
   /**
    * Alterna entre o Diário e as anotações em texto simples. Só troca o que a
@@ -2371,6 +2391,7 @@ const Result: React.FC<ResultProps> = (props) => {
   const journalAccess = useFeatureAccess('playerJournal');
   const journalEnabled = journalAccess.hasAccess && PLAYER_JOURNAL_AVAILABLE;
   const notesMode = !journalEnabled || currentSheet.journalMode === 'simple';
+  const narrative = normalizeNarrative(currentSheet.narrative ?? {});
 
   const hasAnyRd =
     currentSheet.reducaoDeDano &&
@@ -2621,6 +2642,14 @@ const Result: React.FC<ResultProps> = (props) => {
                   text={origin.name || 'Não possui'}
                   size='small'
                 />
+              )}
+              {(onSheetUpdate || narrative) && (
+                <Button
+                  size='small'
+                  onClick={() => setNarrativeSheetId(currentSheet.id)}
+                >
+                  Perfil do personagem
+                </Button>
               )}
               {devoto && (
                 <LabelDisplay
@@ -3915,6 +3944,14 @@ const Result: React.FC<ResultProps> = (props) => {
             notes={currentSheet.notes ?? ''}
             onSave={onSheetUpdate ? handleNotesSave : undefined}
           />
+          {narrativeSheetId === currentSheet.id && (
+            <NarrativeDialog
+              narrative={narrative}
+              fullScreen={isMobile}
+              onClose={() => setNarrativeSheetId(null)}
+              onSave={onSheetUpdate ? handleNarrativeSave : undefined}
+            />
+          )}
           {journalEnabled && (
             <PlayerJournalFullScreen
               open={journalOpen}

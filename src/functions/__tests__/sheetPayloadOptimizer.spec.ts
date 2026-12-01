@@ -68,6 +68,17 @@ describe('stripSheetForStorage', () => {
       PROFICIENCIAS.FOGO
     );
   });
+
+  it('preserva o perfil narrativo e emite a remoção quando ele é limpo', () => {
+    const sheet = guerreiroSheet();
+    sheet.narrative = { homeland: 'Thornwell', appearance: 'Sobretudo azul.' };
+    const stored = stripSheetForStorage(sheet);
+    const restored = rehydrateSheet(stored, [SupplementId.TORMENTA20_CORE]);
+    expect(restored.narrative).toEqual(sheet.narrative);
+
+    const cleared = stripSheetForStorage({ ...sheet, narrative: undefined });
+    expect(computeSheetDelta(stored, cleared)).toMatchObject({ narrative: null });
+  });
 });
 
 /**
