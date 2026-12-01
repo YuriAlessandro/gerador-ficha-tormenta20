@@ -42,6 +42,8 @@ import DynamicFeedIcon from '@mui/icons-material/DynamicFeed';
 import StarIcon from '@mui/icons-material/Star';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
 import ViewKanbanIcon from '@mui/icons-material/ViewKanban';
+import SantaHat from '@/premium/components/Christmas/SantaHat';
+import ChristmasSnowToggle from '@/premium/components/Christmas/ChristmasSnowToggle';
 import logoFichasDeNimb from '../../assets/images/logoFichasDeNimbSmall.svg';
 import '../../assets/css/sidebar.css';
 import { useAuth } from '../../hooks/useAuth';
@@ -195,11 +197,23 @@ const SidebarV2: React.FC<SidebarV2Props> = ({
           {/* Header */}
           <div className='sidebarHeader'>
             <Link href='/' onClick={onCloseSidebar}>
-              <img
-                src={logoFichasDeNimb}
-                alt='Fichas de Nimb'
-                className='logo'
-              />
+              <Box
+                component='span'
+                sx={{
+                  position: 'relative',
+                  display: 'inline-block',
+                  lineHeight: 0,
+                  mr: '10px',
+                }}
+              >
+                <img
+                  src={logoFichasDeNimb}
+                  alt='Fichas de Nimb'
+                  className='logo'
+                  style={{ marginRight: 0 }}
+                />
+                <SantaHat />
+              </Box>
             </Link>
             <div style={{ textAlign: 'right', paddingRight: '15px' }}>
               <CloseIcon
@@ -542,6 +556,7 @@ const SidebarV2: React.FC<SidebarV2Props> = ({
                 />
               </FormGroup>
             </StyledMenuItem>
+            <ChristmasSnowToggle />
           </MenuList>
 
           {/* Footer spacing - extra space for iOS safe areas */}

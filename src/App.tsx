@@ -18,6 +18,8 @@ import { AttackResult, CharacterAttack } from 't20-sheet-builder';
 import { SkillRollResult } from 't20-sheet-builder/build/domain/entities/Skill/SheetSkill';
 import PocketGrimoireSync from '@/premium/components/PocketGrimoire/PocketGrimoireSync';
 import { TourProvider } from '@/premium/components/Tour/TourProvider';
+import SantaHat from '@/premium/components/Christmas/SantaHat';
+import SnowEffect from '@/premium/components/Christmas/SnowEffect';
 import { CssVarsProvider } from './theme/CssVarsProvider';
 import { createTormentaTheme } from './theme/theme';
 import retryImport from './utils/retryImport';
@@ -256,16 +258,15 @@ function AuthLoadingWrapper({ children }: { children: React.ReactNode }) {
           zIndex: 9999,
         }}
       >
-        <Box
-          component='img'
-          src={logoFichasDeNimb}
-          alt='Fichas de Nimb'
-          sx={{
-            width: 120,
-            height: 120,
-            mb: 3,
-          }}
-        />
+        <Box sx={{ position: 'relative', width: 120, height: 120, mb: 3 }}>
+          <Box
+            component='img'
+            src={logoFichasDeNimb}
+            alt='Fichas de Nimb'
+            sx={{ display: 'block', width: '100%', height: '100%' }}
+          />
+          <SantaHat />
+        </Box>
         <CircularProgress size={50} color='primary' />
         <Typography variant='body1' sx={{ mt: 2, color: 'text.secondary' }}>
           Carregando...
@@ -377,6 +378,9 @@ function ThemedApp(): JSX.Element {
         {/* Fora do AuthLoadingWrapper de propósito: a faixa da status bar
             precisa estar pintada já na tela de carregamento. */}
         <SafeAreaScrim />
+        {/* Natal Fichas de Nimb (dezembro). Fora das superfícies sem chrome:
+            mesa virtual, tela do jogador, Owlbear e mapa. */}
+        {!hideChrome && <SnowEffect />}
         <SnackbarProvider
           autoHideDuration={null}
           anchorOrigin={{
