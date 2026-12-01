@@ -36,6 +36,7 @@ import InstagramIcon from '@mui/icons-material/Instagram';
 import DynamicFeedIcon from '@mui/icons-material/DynamicFeed';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import logoFichasDeNimb from '@/assets/images/logoFichasDeNimbSmall.svg';
+import SantaHat from '@/premium/components/Christmas/SantaHat';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import UserMenu from '../Auth/UserMenu';
@@ -322,14 +323,20 @@ const NavbarV2: React.FC<NavbarV2Props> = ({ onClickMenu, onClickToLink }) => {
               }}
             >
               <Box
-                component='img'
-                src={logoFichasDeNimb}
-                alt='Fichas de Nimb'
                 sx={{
+                  position: 'relative',
                   width: { xs: 28, md: 32 },
                   height: { xs: 28, md: 32 },
                 }}
-              />
+              >
+                <Box
+                  component='img'
+                  src={logoFichasDeNimb}
+                  alt='Fichas de Nimb'
+                  sx={{ display: 'block', width: '100%', height: '100%' }}
+                />
+                <SantaHat />
+              </Box>
               Fichas de Nimb
             </Link>
 
