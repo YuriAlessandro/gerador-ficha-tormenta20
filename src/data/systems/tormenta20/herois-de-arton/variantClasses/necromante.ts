@@ -2,6 +2,7 @@ import { VariantClassOverrides } from '../../../../../interfaces/Class';
 import { RequirementType } from '../../../../../interfaces/Poderes';
 import Skill from '../../../../../interfaces/Skills';
 import { Atributo } from '../../atributos';
+import type { SpellSchool } from '../../../../../interfaces/Spells';
 import ARCANISTA from '../../classes/arcanista';
 
 const magias = ARCANISTA.abilities.find((a) => a.name === 'Magias')!;
@@ -49,7 +50,6 @@ const NECROMANTE: VariantClassOverrides = {
       text: 'No 3º nível, você recebe +2 em Cura, Fortitude e na CD para resistir às suas magias de necromancia. A cada cinco níveis, esse bônus aumenta em +1.',
       nivel: 3,
       // +2 no 3º nível, +1 a cada cinco níveis (+3 no 8º, +4 no 13º, +5 no 18º).
-      // O bônus na CD das magias de necromancia não é modelável na ficha.
       sheetBonuses: [
         {
           source: { type: 'power', name: 'Necrologia' },
@@ -67,6 +67,20 @@ const NECROMANTE: VariantClassOverrides = {
             formula: '2 + Math.floor(({classLevel} - 3) / 5)',
           },
         },
+      ],
+      // Na CD das magias de necromancia: +2 e +1 no 8º, 13º e 18º níveis.
+      spellModifiers: [
+        {
+          filter: { schools: ['Necro'] },
+          effect: { type: 'SpellDC', value: 2 },
+        },
+        ...[8, 13, 18].map((min) => ({
+          filter: {
+            schools: ['Necro'] as SpellSchool[],
+            classLevel: { className: 'Necromante', min },
+          },
+          effect: { type: 'SpellDC' as const, value: 1 },
+        })),
       ],
     },
     {
