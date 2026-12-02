@@ -4,12 +4,14 @@ import type {
   SpellChoiceOf,
   SpellModifierFilter,
 } from '../../../interfaces/SpellModifiers';
-import { getSpellDamageTypes } from '../damageTypes';
+import { getSpellDamageTypes, normalizeDamageType } from '../damageTypes';
 import { getSpellTradition } from '../spellTradition';
 import { isHealingRollLabel } from '../../spellRollAugmentation';
 import { sheetHasPowerNamed } from '../../powers/hasPowerNamed';
 import { sheetHasClassAbility } from '../../learnedClassAbility';
 import { getSpellKeyAttribute } from '../pmLimit';
+import { getClassLevel, getHighestSpellCircle } from '../../multiclass';
+import { getFeiticeiroLinhagem } from '../../powers/feiticeiroHeranca';
 
 /** Rolagem de dano: tem tipo de dano ou o rótulo fala em dano. */
 export function isDamageRollLabel(label: string, damageType?: string): boolean {
@@ -76,6 +78,18 @@ export const choiceValueOf = (
   eligible?: SpellModifierFilter
 ): string | undefined => choiceValuesOf(spell, of, eligible)[0];
 
+/** A linhagem do feiticeiro (e o tipo dracônico, se pedido) é a do filtro. */
+function hasFeiticeiroLinhagem(
+  sheet: CharacterSheet | undefined,
+  wanted: NonNullable<SpellModifierFilter['feiticeiroLinhagem']>
+): boolean {
+  const linhagem = sheet && getFeiticeiroLinhagem(sheet);
+  if (linhagem?.name !== wanted.name) return false;
+  if (!wanted.damageType) return true;
+  const chosen = normalizeDamageType(linhagem.damageType);
+  return !!chosen && chosen === normalizeDamageType(wanted.damageType);
+}
+
 /** Devoto da divindade (inclusive a segunda, na devoção dupla). */
 function isDevoteeOf(
   sheet: CharacterSheet | undefined,
@@ -88,6 +102,66 @@ function isDevoteeOf(
   );
 }
 
+/**
+ * A parte do filtro que depende só da ficha (classe, nível, linhagem, poderes,
+ * devoção). Campos sobre a magia são ignorados. Serve também de condição para
+ * uma escolha de magias existir (`SpellModifierChoiceSpec.onlyIf`).
+ */
+export function sheetMatchesFilter(
+  sheet: CharacterSheet | undefined,
+  filter: SpellModifierFilter | undefined
+): boolean {
+  if (!filter) return true;
+  if (
+    filter.minCasterCircle &&
+    !(sheet && getHighestSpellCircle(sheet) >= filter.minCasterCircle)
+  ) {
+    return false;
+  }
+  if (
+    filter.classLevel &&
+    !(
+      sheet &&
+      getClassLevel(sheet, filter.classLevel.className) >= filter.classLevel.min
+    )
+  ) {
+    return false;
+  }
+  if (
+    filter.feiticeiroLinhagem &&
+    !hasFeiticeiroLinhagem(sheet, filter.feiticeiroLinhagem)
+  ) {
+    return false;
+  }
+  if (filter.channelEnergy) {
+    const energy = sheet?.devoto?.divindade?.energy;
+    if (energy !== filter.channelEnergy && energy !== 'qualquer') return false;
+  }
+  if (filter.casterClass && !sheetHasCasterClass(sheet, filter.casterClass)) {
+    return false;
+  }
+  if (
+    filter.hasPower &&
+    !(
+      sheet &&
+      (sheetHasPowerNamed(sheet, filter.hasPower) ||
+        sheetHasClassAbility(sheet, filter.hasPower))
+    )
+  ) {
+    return false;
+  }
+  if (
+    filter.lacksPower &&
+    sheet &&
+    (sheetHasPowerNamed(sheet, filter.lacksPower) ||
+      sheetHasClassAbility(sheet, filter.lacksPower))
+  ) {
+    return false;
+  }
+  if (filter.devoteeOf && !isDevoteeOf(sheet, filter.devoteeOf)) return false;
+  return true;
+}
+
 export function spellMatchesFilter(
   spell: Spell,
   filter: SpellModifierFilter | undefined,
@@ -95,6 +169,7 @@ export function spellMatchesFilter(
   chosen?: { values: string[]; of: SpellChoiceOf }
 ): boolean {
   if (!filter) return true;
+  if (!sheetMatchesFilter(sheet, filter)) return false;
   if (
     filter.chosen &&
     !choiceValuesOf(spell, chosen?.of).some((value) =>
@@ -114,14 +189,14 @@ export function spellMatchesFilter(
   if (filter.circles && !filter.circles.includes(getSpellCircle(spell))) {
     return false;
   }
-  if (filter.executions && !filter.executions.includes(spell.execucao)) {
+  if (
+    filter.maxCircleAttribute &&
+    getSpellCircle(spell) >
+      (sheet?.atributos?.[filter.maxCircleAttribute]?.value ?? 0)
+  ) {
     return false;
   }
-  if (filter.channelEnergy) {
-    const energy = sheet?.devoto?.divindade?.energy;
-    if (energy !== filter.channelEnergy && energy !== 'qualquer') return false;
-  }
-  if (filter.casterClass && !sheetHasCasterClass(sheet, filter.casterClass)) {
+  if (filter.executions && !filter.executions.includes(spell.execucao)) {
     return false;
   }
   if (filter.spellNames && !filter.spellNames.includes(spell.nome)) {
@@ -145,24 +220,5 @@ export function spellMatchesFilter(
     const attribute = sheet ? getSpellKeyAttribute(sheet, spell) : undefined;
     if (!attribute || !filter.keyAttributes.includes(attribute)) return false;
   }
-  if (
-    filter.hasPower &&
-    !(
-      sheet &&
-      (sheetHasPowerNamed(sheet, filter.hasPower) ||
-        sheetHasClassAbility(sheet, filter.hasPower))
-    )
-  ) {
-    return false;
-  }
-  if (
-    filter.lacksPower &&
-    sheet &&
-    (sheetHasPowerNamed(sheet, filter.lacksPower) ||
-      sheetHasClassAbility(sheet, filter.lacksPower))
-  ) {
-    return false;
-  }
-  if (filter.devoteeOf && !isDevoteeOf(sheet, filter.devoteeOf)) return false;
   return true;
 }

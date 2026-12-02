@@ -21,10 +21,12 @@ const MASCOTE_OPTIONS = [
   {
     name: 'Camundongo Espiritual',
     text: 'Aumenta a CD para resistir a habilidades mágicas em +1.',
+    spellModifiers: [{ effect: { type: 'SpellDC' as const, value: 1 } }],
   },
   {
     name: 'Fada-Borboleta',
     text: 'Diminui o custo de habilidades mágicas em –1.',
+    spellModifiers: [{ effect: { type: 'PmReduction' as const, value: 1 } }],
   },
   {
     name: 'Gekko Malhado',

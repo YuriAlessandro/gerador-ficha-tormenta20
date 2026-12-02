@@ -23,7 +23,8 @@ import {
   SpellModifierEntry,
   SpellModifierSourceKind,
 } from './catalog';
-import { sheetHasCasterClass } from './match';
+import { sheetHasCasterClass, sheetMatchesFilter } from './match';
+import { countTormentaPowers } from '../../randomUtils';
 
 /** "Escolha N magias" já resolvido para a ficha. */
 export interface ResolvedSpellChoice {
@@ -167,6 +168,8 @@ function resolveChoiceMax(
       const value = sheet.atributos?.[count.attribute]?.value ?? 0;
       return Math.max(count.min ?? 0, value);
     }
+    case 'tormentaPowers':
+      return countTormentaPowers(sheet);
     default:
       return 0;
   }
@@ -421,7 +424,9 @@ export function collectSheetSpellModifiers(
       );
       // A escolha do próprio item (Tomo hermético) segue gravada pelo nome.
       const choice =
-        spellChoice && toChoice(name, name, spellChoice, picks.get(key) ?? 1);
+        spellChoice && sheetMatchesFilter(sheet, spellChoice.onlyIf)
+          ? toChoice(name, name, spellChoice, picks.get(key) ?? 1)
+          : undefined;
       modifiers.forEach((modifier) =>
         result.push({
           source: label,

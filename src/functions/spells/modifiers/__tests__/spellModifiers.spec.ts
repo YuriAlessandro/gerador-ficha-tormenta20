@@ -8,7 +8,9 @@ import {
   spellsCircle2,
   spellsCircle3,
 } from '../../../../data/systems/tormenta20/magias/generalSpells';
-import ARCANISTA from '../../../../data/systems/tormenta20/classes/arcanista';
+import ARCANISTA, {
+  arcanistaSpellPaths,
+} from '../../../../data/systems/tormenta20/classes/arcanista';
 import DRUIDA from '../../../../data/systems/tormenta20/classes/druida';
 import { augmentSpellRolls } from '../../../spellRollAugmentation';
 import { getRollDamageType } from '../../damageTypes';
@@ -29,6 +31,7 @@ import {
   applySpellRollModifiers,
   EffectOptionLike,
   computeSpellPmCost,
+  getSheetSpellChoices,
   getSpellDisplayPmCost,
   resolveSpellCast,
   toggleSpellModifierChoice,
@@ -485,6 +488,19 @@ describe('habilidades de classe respeitam o nível', () => {
     );
   });
 
+  it('Fortalecimento Arcano: CD +1, +2 a partir do 4º círculo', () => {
+    const at = (nivel: number) => {
+      const sheet = arcanistaAt(nivel);
+      sheet.classe.spellPath = arcanistaSpellPaths.Mago;
+      sheet.classPowers = [{ name: 'Fortalecimento Arcano', text: '' }];
+      return sheet;
+    };
+    // Arcanista: 3º círculo no 9º nível, 4º no 13º.
+    expect(resolveSpellCast(at(9), BOLA_DE_FOGO).dcBonus).toBe(1);
+    expect(resolveSpellCast(at(13), BOLA_DE_FOGO).dcBonus).toBe(2);
+    expect(resolveSpellCast(at(13), CURAR_FERIMENTOS).dcBonus).toBe(2);
+  });
+
   it('"Força da Natureza" de HdA (poder) não ganha o –2 PM da habilidade do druida 20', () => {
     const sheet = withClassPowers(['Força da Natureza']);
     expect(resolveSpellCast(sheet, BOLA_DE_FOGO).pmReduction).toBe(0);
@@ -493,6 +509,111 @@ describe('habilidades de classe respeitam o nível', () => {
     druida.nivel = 20;
     expect(resolveSpellCast(druida, BOLA_DE_FOGO).pmReduction).toBe(2);
     expect(resolveSpellCast(druida, BOLA_DE_FOGO).dcBonus).toBe(2);
+  });
+});
+
+describe('bônus de CD e custo que só estavam no texto', () => {
+  const AMEDRONTAR = spellsCircle1.amedrontar;
+  const SONO = spellsCircle1.sono;
+
+  const feiticeiro = (linhagem: { name: string; text?: string }) => {
+    const sheet = withClassPowers(['Herança Aprimorada']);
+    sheet.classe = {
+      ...sheet.classe,
+      abilities: [{ name: linhagem.name, text: linhagem.text ?? '', nivel: 1 }],
+    };
+    return sheet;
+  };
+
+  it('Herança Aprimorada feérica: +2 na CD e –1 PM em encantamento e ilusão', () => {
+    const sheet = feiticeiro({ name: 'Linhagem Feérica' });
+    expect(resolveSpellCast(sheet, SONO).dcBonus).toBe(2);
+    expect(resolveSpellCast(sheet, SONO).pmReduction).toBe(1);
+    expect(resolveSpellCast(sheet, BOLA_DE_FOGO).dcBonus).toBe(0);
+    // Outra linhagem não ganha o efeito.
+    const rubra = feiticeiro({ name: 'Linhagem Rubra' });
+    expect(resolveSpellCast(rubra, SONO).dcBonus).toBe(0);
+  });
+
+  it('Herança Aprimorada dracônica: –1 PM e +1 por dado só no tipo escolhido', () => {
+    const fogo = feiticeiro({
+      name: 'Linhagem Dracônica',
+      text: 'Básica: ... Tipo escolhido: Fogo',
+    });
+    const profile = resolveSpellCast(fogo, BOLA_DE_FOGO);
+    expect(profile.pmReduction).toBe(1);
+    expect(profile.typedDamage).toEqual([
+      expect.objectContaining({ damageTypes: ['fogo'], perDie: 1 }),
+    ]);
+    const frio = feiticeiro({
+      name: 'Linhagem Dracônica',
+      text: 'Básica: ... Tipo escolhido: Frio',
+    });
+    expect(resolveSpellCast(frio, BOLA_DE_FOGO).pmReduction).toBe(0);
+    expect(resolveSpellCast(frio, BOLA_DE_FOGO).typedDamage).toEqual([]);
+  });
+
+  it('Herança Aprimorada abençoada: –1 PM em divinas de círculo até a Sabedoria', () => {
+    const sheet = feiticeiro({ name: 'Linhagem Abençoada' });
+    sheet.atributos[Atributo.SABEDORIA].value = 2;
+    expect(resolveSpellCast(sheet, CURAR_FERIMENTOS).pmReduction).toBe(1);
+    // 3º círculo > Sabedoria 2.
+    expect(resolveSpellCast(sheet, SOPRO_DA_SALVACAO).pmReduction).toBe(0);
+    // Arcana não entra.
+    expect(resolveSpellCast(sheet, BOLA_DE_FOGO).pmReduction).toBe(0);
+    sheet.atributos[Atributo.SABEDORIA].value = 3;
+    expect(resolveSpellCast(sheet, SOPRO_DA_SALVACAO).pmReduction).toBe(1);
+  });
+
+  it('Herança Aprimorada rubra: uma magia por poder da Tormenta custa –1 PM', () => {
+    const sheet = feiticeiro({ name: 'Linhagem Rubra' });
+    // A própria herança conta como poder da Tormenta.
+    sheet.classPowers = [
+      { name: 'Herança Aprimorada', text: '', countAsTormentaPower: true },
+    ] as CharacterSheet['classPowers'];
+    const choice = getSheetSpellChoices(sheet).find(
+      (c) => c.key === 'Herança Aprimorada'
+    );
+    expect(choice?.max).toBe(1);
+    expect(resolveSpellCast(sheet, BOLA_DE_FOGO).pmReduction).toBe(0);
+    sheet.spellModifierChoices = { 'Herança Aprimorada': ['Bola de Fogo'] };
+    expect(resolveSpellCast(sheet, BOLA_DE_FOGO).pmReduction).toBe(1);
+    expect(resolveSpellCast(sheet, SONO).pmReduction).toBe(0);
+    // Outra linhagem nem oferece a escolha.
+    const feerica = feiticeiro({ name: 'Linhagem Feérica' });
+    expect(
+      getSheetSpellChoices(feerica).some((c) => c.key === 'Herança Aprimorada')
+    ).toBe(false);
+  });
+
+  it('Necrologia: CD de necromancia +2 no 3º nível e +1 a cada cinco níveis', () => {
+    const necromante = (nivel: number) => {
+      const sheet = createMockCharacterSheet();
+      sheet.classe = {
+        ...sheet.classe,
+        name: 'Necromante',
+        abilities: [{ name: 'Necrologia', text: '', nivel: 3 }],
+      };
+      sheet.nivel = nivel;
+      sheet.classLevels = undefined;
+      return sheet;
+    };
+    expect(resolveSpellCast(necromante(2), AMEDRONTAR).dcBonus).toBe(0);
+    expect(resolveSpellCast(necromante(3), AMEDRONTAR).dcBonus).toBe(2);
+    expect(resolveSpellCast(necromante(8), AMEDRONTAR).dcBonus).toBe(3);
+    expect(resolveSpellCast(necromante(18), AMEDRONTAR).dcBonus).toBe(5);
+    expect(resolveSpellCast(necromante(18), BOLA_DE_FOGO).dcBonus).toBe(0);
+  });
+
+  it('Mascote: Camundongo Espiritual dá +1 na CD e Fada-Borboleta, –1 PM', () => {
+    const sheet = withClassPowers(['Mascote']);
+    sheet.optionChoices = { mascoteTreinador: ['Camundongo Espiritual'] };
+    expect(resolveSpellCast(sheet, BOLA_DE_FOGO).dcBonus).toBe(1);
+    expect(resolveSpellCast(sheet, BOLA_DE_FOGO).pmReduction).toBe(0);
+    sheet.optionChoices = {
+      mascoteTreinador: ['Camundongo Espiritual', 'Fada-Borboleta'],
+    };
+    expect(resolveSpellCast(sheet, BOLA_DE_FOGO).pmReduction).toBe(1);
   });
 });
 

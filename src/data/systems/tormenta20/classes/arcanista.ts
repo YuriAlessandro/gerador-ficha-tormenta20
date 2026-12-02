@@ -13,7 +13,8 @@ import Skill from '../../../../interfaces/Skills';
 import { Atributo } from '../atributos';
 import PROFICIENCIAS from '../proficiencias';
 import tormentaPowers from '../powers/tormentaPowers';
-import { allSpellSchools } from '../../../../interfaces/Spells';
+import { allSpellSchools, SpellSchool } from '../../../../interfaces/Spells';
+import type { SpellModifier } from '../../../../interfaces/SpellModifiers';
 import { SupplementId } from '../../../../types/supplement.types';
 import { DIVINDADES } from '../divindades';
 
@@ -95,6 +96,14 @@ export type FeiticeiroLinhagemName =
 
 /** Tipos de dano da Linhagem Dracônica, como aparecem na ficha. */
 export const DRACONICA_DAMAGE_TYPES = ['Ácido', 'Elétrico', 'Fogo', 'Frio'];
+
+/** Tipo dracônico → grafia das rolagens de magia (`SPELL_DAMAGE_TYPES`). */
+const DRACONICA_SPELL_DAMAGE_TYPES: Record<string, string> = {
+  Ácido: 'ácido',
+  Elétrico: 'eletricidade',
+  Fogo: 'fogo',
+  Frio: 'frio',
+};
 
 const DRACONICA_RD_TYPES: Record<string, DamageType> = {
   Ácido: 'Ácido',
@@ -535,6 +544,14 @@ const ARCANISTA: ClassDescription = {
       name: 'Fortalecimento Arcano',
       text: 'A CD para resistir a suas magias aumenta em +1. Se você puder lançar magias de 4º círculo, em vez disso ela aumenta em +2.',
       requirements: [[{ type: RequirementType.NIVEL, value: 5 }]],
+      // +1 sempre; o segundo +1 chega junto com o 4º círculo.
+      spellModifiers: [
+        { effect: { type: 'SpellDC', value: 1 } },
+        {
+          filter: { minCasterCircle: 4 },
+          effect: { type: 'SpellDC', value: 1 },
+        },
+      ],
     },
     {
       name: 'Herança Aprimorada',
@@ -544,6 +561,58 @@ const ARCANISTA: ClassDescription = {
           { type: RequirementType.TIPO_ARCANISTA, name: 'Feiticeiro' },
           { type: RequirementType.NIVEL, value: 6 },
         ],
+      ],
+      spellChoice: {
+        count: { type: 'tormentaPowers' },
+        onlyIf: { feiticeiroLinhagem: { name: 'Linhagem Rubra' } },
+      },
+      // O efeito depende da linhagem (ver `FEITICEIRO_HERANCAS`); os de
+      // PV/atributo ficam em `functions/powers/feiticeiroHeranca`.
+      spellModifiers: [
+        // Feérica: encantamento e ilusão com +2 na CD e –1 PM.
+        ...(['SpellDC', 'PmReduction'] as const).map((type) => ({
+          filter: {
+            feiticeiroLinhagem: { name: 'Linhagem Feérica' },
+            schools: ['Encan', 'Ilusão'] as SpellSchool[],
+          },
+          effect: type === 'SpellDC' ? { type, value: 2 } : { type, value: 1 },
+        })),
+        // Abençoada: divinas de círculo até a Sabedoria custam –1 PM.
+        {
+          filter: {
+            feiticeiroLinhagem: { name: 'Linhagem Abençoada' },
+            tradition: 'divine',
+            maxCircleAttribute: Atributo.SABEDORIA,
+          },
+          effect: { type: 'PmReduction', value: 1 },
+        },
+        // Rubra: uma magia por poder da Tormenta custa –1 PM (`spellChoice`).
+        {
+          filter: {
+            feiticeiroLinhagem: { name: 'Linhagem Rubra' },
+            chosen: true,
+          },
+          effect: { type: 'PmReduction', value: 1 },
+        },
+        // Dracônica: magias do tipo escolhido com –1 PM e +1 de dano por dado.
+        ...DRACONICA_DAMAGE_TYPES.flatMap((damageType): SpellModifier[] => {
+          const filter = {
+            feiticeiroLinhagem: { name: 'Linhagem Dracônica', damageType },
+            damageTypes: [DRACONICA_SPELL_DAMAGE_TYPES[damageType]],
+          };
+          return [
+            { filter, effect: { type: 'PmReduction', value: 1 } },
+            {
+              filter,
+              effect: {
+                type: 'RollBonus',
+                rolls: 'damage',
+                perDie: 1,
+                damageTypes: filter.damageTypes,
+              },
+            },
+          ];
+        }),
       ],
     },
     {

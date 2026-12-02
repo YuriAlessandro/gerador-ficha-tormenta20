@@ -24,6 +24,28 @@ export interface SpellModifierFilter {
   ranges?: string[];
   /** Círculos (1–5). */
   circles?: number[];
+  /**
+   * Só se o personagem pode lançar magias deste círculo ou maior, olhando
+   * todas as classes conjuradoras (Fortalecimento Arcano: "se você puder
+   * lançar magias de 4º círculo").
+   */
+  minCasterCircle?: number;
+  /**
+   * Só magias de círculo igual ou menor que este atributo (Linhagem
+   * Abençoada: "magias divinas de círculo igual ou menor que sua Sabedoria").
+   */
+  maxCircleAttribute?: Atributo;
+  /**
+   * Só a partir deste nível na classe (Necrologia: "a cada cinco níveis, esse
+   * bônus aumenta em +1"). Classe variante conta pelo próprio nome.
+   */
+  classLevel?: { className: string; min: number };
+  /**
+   * Só se a linhagem do feiticeiro (classe principal ou multiclasse) é esta
+   * (as heranças aprimorada e superior dependem dela). `damageType`: além
+   * disso, o tipo de dano escolhido na Linhagem Dracônica é este.
+   */
+  feiticeiroLinhagem?: { name: string; damageType?: string };
   /** Execuções exatas ("Padrão", "Movimento", "Completa"). */
   executions?: string[];
   /**
@@ -198,7 +220,12 @@ export type SpellChoiceCount =
   /** Uma por vez que o poder foi escolhido (Foco em Magia). */
   | { type: 'picks' }
   /** Igual a um atributo, com mínimo (Aspecto da Primavera: Carisma, mín. 1). */
-  | { type: 'attribute'; attribute: Atributo; min?: number };
+  | { type: 'attribute'; attribute: Atributo; min?: number }
+  /**
+   * Uma por poder da Tormenta (Linhagem Rubra: "escolha uma magia para cada
+   * poder da Tormenta que você possui").
+   */
+  | { type: 'tormentaPowers' };
 
 /**
  * "Escolha N magias…": quantas e quais podem ser escolhidas. As escolhas
@@ -214,6 +241,11 @@ export interface SpellModifierChoiceSpec {
    * magia dela.
    */
   of?: SpellChoiceOf;
+  /**
+   * Condição sobre a ficha para a escolha existir (só os campos de ficha do
+   * filtro contam). Herança Aprimorada só escolhe magias na Linhagem Rubra.
+   */
+  onlyIf?: SpellModifierFilter;
 }
 
 /**
