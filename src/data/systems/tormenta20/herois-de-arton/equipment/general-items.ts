@@ -428,13 +428,17 @@ export const HEROIS_ARTON_CLOTHING: Equipment[] = [
     nome: 'Casaca de apetrechos',
     descricao:
       'Aumenta sua capacidade de carga em 4 espaços (e ela própria não gasta espaço). Por ser volumosa, impõe penalidade de armadura de –2 e não pode ser usada com armadura.',
-    // Só a carga é automatizada: o alvo `ArmorPenalty` hoje é decorativo (não
-    // chega às perícias), então cadastrá-lo mentiria sobre os números.
+    // "Não pode ser usada com armadura" fica no texto.
     sheetBonuses: [
       {
         source: { type: 'equipment', equipmentName: 'Casaca de apetrechos' },
         target: { type: 'MaxSpaces' },
         modifier: { type: 'Fixed', value: 4 },
+      },
+      {
+        source: { type: 'equipment', equipmentName: 'Casaca de apetrechos' },
+        target: { type: 'ArmorPenalty' },
+        modifier: { type: 'Fixed', value: 2 },
       },
     ],
     group: 'Vestuário',
