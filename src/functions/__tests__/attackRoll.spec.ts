@@ -208,6 +208,43 @@ describe('resolveAttackRoll', () => {
     expect(trigger.total).toBe(10);
   });
 
+  test('extra de valor fixo (Gelo Eterno: +2 de frio) soma sem rolar dado', () => {
+    const plan = mustBuild(
+      makeRequest({
+        crit: { threshold: 19, multiplier: 2 },
+        damage: { dice: '1d4+3' },
+        extras: [
+          {
+            kind: 'extra',
+            label: 'Dano extra (Gelo Eterno)',
+            dice: '2',
+            damageType: 'Frio',
+          },
+        ],
+      })
+    );
+    expect(plan.extras).toHaveLength(1);
+    // Nenhum dado a mais para rolar, nem em crítico.
+    expect(getPhase1Dice(plan)).toEqual([
+      { count: 1, sides: 20 },
+      { count: 1, sides: 4 },
+    ]);
+    expect(getCritExtraDice(plan)).toEqual([{ count: 1, sides: 4 }]);
+
+    const groups = resolveAttackRoll(plan, {
+      d20: 20,
+      baseDamage: [4, 1],
+      extras: [[]],
+    });
+    const [, damage, frio] = groups;
+    expect(damage.total).toBe(8); // 4 + 1 + 3
+    expect(frio.label).toBe('Dano extra (Gelo Eterno)');
+    expect(frio.diceNotation).toBe('2');
+    expect(frio.rolls).toEqual([]);
+    expect(frio.total).toBe(2);
+    expect(frio.damageType).toBe('Frio');
+  });
+
   test('falha crítica: isFumble, sem crítico e trigger marcado como erro', () => {
     const plan = mustBuild(
       makeRequest({

@@ -84,9 +84,16 @@ export function buildAttackRollPlan(
   if (!parsedDamage) return null;
 
   // Extras com string inválida são descartados (paridade com os early
-  // returns dos componentes antes da centralização).
+  // returns dos componentes antes da centralização). Extra só com valor fixo
+  // ("2" do Gelo Eterno: "+2 pontos de dano por frio") não tem dado nenhum,
+  // que o `parseDamage` recusa: vira um grupo sem dados com o modificador.
   const extras = (request.extras ?? []).reduce<AttackRollPlan['extras']>(
     (acc, spec) => {
+      const flat = spec.dice.replace(/\s/g, '');
+      if (/^\+?\d+$/.test(flat)) {
+        acc.push({ spec, groups: [], modifier: Number(flat) });
+        return acc;
+      }
       const parsed = parseDamage(spec.dice);
       if (parsed) {
         acc.push({
@@ -368,7 +375,10 @@ export function resolveAttackRoll(
         : extra.spec.label;
     groups.push({
       label,
-      diceNotation: specsToDiceString(extra.groups),
+      diceNotation:
+        extra.groups.length > 0
+          ? specsToDiceString(extra.groups)
+          : String(extra.modifier),
       rolls: extraValues,
       modifier: extra.modifier,
       total: Math.max(1, sum(extraValues) + extra.modifier),
