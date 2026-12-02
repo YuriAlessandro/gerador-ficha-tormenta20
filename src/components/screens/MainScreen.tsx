@@ -418,6 +418,10 @@ const MainScreen: React.FC<MainScreenProps> = ({ isDarkMode }) => {
   const allowNavigationRef = React.useRef(false);
 
   const location = useLocation<{ cloudSheet?: any; folderInfo?: FolderInfo }>();
+  // Caminho atual para o guarda de navegação (o callback do <Prompt> recebe
+  // só o destino).
+  const currentPathnameRef = React.useRef(location.pathname);
+  currentPathnameRef.current = location.pathname;
 
   // Capture folder context on mount (location.state is cleared by history.replace
   // in the cloud-sheet edit flow, so it must be read via lazy initializer)
@@ -1262,6 +1266,14 @@ const MainScreen: React.FC<MainScreenProps> = ({ isDarkMode }) => {
     (location: any) => {
       // Check ref first for immediate bypass
       if (allowNavigationRef.current) {
+        return true;
+      }
+
+      // Mesmo caminho não é sair da ficha: telas sobrepostas (ex.: o diário)
+      // empilham uma entrada no histórico com a mesma URL para o "voltar"
+      // fechá-las. Bloquear esse POP abriria o aviso e o history ainda
+      // reempilharia a entrada.
+      if (location.pathname === currentPathnameRef.current) {
         return true;
       }
 
