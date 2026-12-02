@@ -1,5 +1,6 @@
 import _ from 'lodash';
 import { recalculateSheet } from '../recalculateSheet';
+import { getTotalArmorPenalty } from '../armorPenalty';
 import { createMockCharacterSheet } from '../../__mocks__/characterSheet';
 import { dataRegistry } from '../../data/registry';
 import { SupplementId } from '../../types/supplement.types';
@@ -90,12 +91,25 @@ describe('bônus de itens dos suplementos chegam na ficha', () => {
     expect(sheet.computedMovementTypes?.natacao).toBe(3);
   });
 
-  it('Casaca de apetrechos: +4 espaços de carga', () => {
+  it('Casaca de apetrechos: +4 espaços de carga e penalidade de armadura –2', () => {
     const semCasaca = recalculateSheet(withItems([]));
-    const comCasaca = recalculateSheet(
-      withItems([fromCatalog('Casaca de apetrechos')])
-    );
+    const casaca = fromCatalog('Casaca de apetrechos');
+    casaca.id = 'casaca-1';
+    const comCasaca = recalculateSheet(withItems([{ ...casaca }]));
     expect(comCasaca.maxSpaces - semCasaca.maxSpaces).toBe(4);
+    expect(getTotalArmorPenalty(comCasaca)).toBe(2);
+    expect(others(comCasaca, Skill.ACROBACIA)).toBe(
+      others(semCasaca, Skill.ACROBACIA) - 2
+    );
+    // Não acumula entre recálculos.
+    expect(getTotalArmorPenalty(recalculateSheet(comCasaca))).toBe(2);
+
+    // Guardada na mochila, não vale nada.
+    const guardada = withItems([{ ...casaca }]);
+    guardada.unwornClothingIds = ['casaca-1'];
+    const semVestir = recalculateSheet(guardada);
+    expect(semVestir.maxSpaces).toBe(semCasaca.maxSpaces);
+    expect(getTotalArmorPenalty(semVestir)).toBe(0);
   });
 
   it('Serrilheira só penaliza Diplomacia/Enganação quando empunhada', () => {
