@@ -203,8 +203,12 @@ const CharacterCreationWizardModal: React.FC<
 
   // Raça antiga (Memória Póstuma, Natureza Orgânica) e herança de Suraggel
   // mudam a própria raça; extraídas para servirem de dependência.
-  const { memoriaPostumaOldRace, yidishanNaturezaOldRace } =
-    getCreationRaceChoices(selections);
+  const {
+    memoriaPostumaOldRace,
+    yidishanNaturezaOldRace,
+    memoriaPostumaAbility,
+    yidishanNaturezaAbility,
+  } = getCreationRaceChoices(selections);
 
   // Get race and apply customization if provided
   const race: Race | undefined = useMemo(
@@ -216,6 +220,8 @@ const CharacterCreationWizardModal: React.FC<
         {
           memoriaPostumaOldRace,
           yidishanNaturezaOldRace,
+          memoriaPostumaAbility,
+          yidishanNaturezaAbility,
           suragelAbility: selections.suragelAbility,
         }
       ),
@@ -225,6 +231,8 @@ const CharacterCreationWizardModal: React.FC<
       raceCustomization,
       memoriaPostumaOldRace,
       yidishanNaturezaOldRace,
+      memoriaPostumaAbility,
+      yidishanNaturezaAbility,
       selections.suragelAbility,
     ]
   );

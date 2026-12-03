@@ -259,6 +259,12 @@ export function applyLefouDeformidade(
   return subSteps;
 }
 
+/**
+ * Quando a escolha é uma habilidade da raça anterior, esta função só a
+ * acrescenta a `raca.abilities`. Quem aplica os efeitos dela (com as escolhas
+ * do jogador, ex.: Deformidade do Lefou) é o laço de `applyRaceAbilities`,
+ * que percorre o array vivo e alcança a habilidade recém-acrescentada.
+ */
 export function applyOsteonMemoriaPostuma(
   _sheet: CharacterSheet,
   manualSelections?: SelectionOptions
@@ -318,7 +324,6 @@ export function applyOsteonMemoriaPostuma(
             name: 'Memória Póstuma',
             value: `${_sheet.raca.oldRace.name} (${found.value})`,
           });
-          applyPower(_sheet, found.ability);
         }
       }
     }
@@ -403,7 +408,6 @@ export function applyOsteonMemoriaPostuma(
             name: 'Memória Póstuma',
             value: `${_sheet.raca.oldRace.name} (${found.value})`,
           });
-          applyPower(_sheet, found.ability);
         }
       } else if (selectable.length > 0) {
         // Random fallback
@@ -420,7 +424,6 @@ export function applyOsteonMemoriaPostuma(
           name: 'Memória Póstuma',
           value: `${_sheet.raca.oldRace.name} (${randomAbility.value})`,
         });
-        applyPower(_sheet, randomAbility.ability);
       }
     }
   }
@@ -428,6 +431,7 @@ export function applyOsteonMemoriaPostuma(
   return subSteps;
 }
 
+/** Ver a nota de `applyOsteonMemoriaPostuma`. */
 export function applyYidishanNaturezaOrganica(
   _sheet: CharacterSheet,
   manualSelections?: SelectionOptions
@@ -487,7 +491,6 @@ export function applyYidishanNaturezaOrganica(
             name: 'Natureza Orgânica',
             value: `${_sheet.raca.oldRace.name} (${found.value})`,
           });
-          applyPower(_sheet, found.ability);
         }
       }
     }
@@ -536,7 +539,6 @@ export function applyYidishanNaturezaOrganica(
         name: 'Natureza Orgânica',
         value: `${_sheet.raca.oldRace.name} (${found.value})`,
       });
-      applyPower(_sheet, found.ability);
     }
   } else if (_sheet.raca.oldRace) {
     // RANDOM fallback
@@ -588,7 +590,6 @@ export function applyYidishanNaturezaOrganica(
           name: 'Natureza Orgânica',
           value: `${_sheet.raca.oldRace.name} (${randomAbility.value})`,
         });
-        applyPower(_sheet, randomAbility.ability);
       }
     }
   }

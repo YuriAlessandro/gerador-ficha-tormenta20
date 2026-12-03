@@ -35,6 +35,7 @@ import { applyMoreauCustomization } from '@/data/systems/tormenta20/ameacas-de-a
 import { MoreauHeritageName } from '@/data/systems/tormenta20/ameacas-de-arton/races/moreau-heritages';
 import { applySuragelAlternativeAbility } from '@/data/systems/tormenta20/deuses-de-arton/races/suragelAbilities';
 import { getClassSetupAbilities } from '@/functions/multiclass';
+import { withInheritedRaceAbility } from '@/functions/raceHeritageAbilities';
 import {
   ArcanistaSubtypes,
   applyLinhagemAbencoadaToSpellPath,
@@ -157,6 +158,8 @@ export function resolveCreationSupplements(
 export interface CreationRaceChoices {
   memoriaPostumaOldRace?: string;
   yidishanNaturezaOldRace?: string;
+  memoriaPostumaAbility?: string;
+  yidishanNaturezaAbility?: string;
   suragelAbility?: string;
 }
 
@@ -168,6 +171,12 @@ export function getCreationRaceChoices(
       selections.powerEffectSelections?.['Memória Póstuma']?.osteonOldRace,
     yidishanNaturezaOldRace:
       selections.powerEffectSelections?.['Natureza Orgânica']?.yidishanOldRace,
+    memoriaPostumaAbility:
+      selections.powerEffectSelections?.['Memória Póstuma']?.raceAbilities?.[0]
+        ?.abilityName,
+    yidishanNaturezaAbility:
+      selections.powerEffectSelections?.['Natureza Orgânica']
+        ?.raceAbilities?.[0]?.abilityName,
     suragelAbility: selections.suragelAbility,
   };
 }
@@ -242,7 +251,10 @@ export function resolveCreationRace(
       (r) => r.name === choices.memoriaPostumaOldRace
     );
     if (oldRaceObj) {
-      baseRace = { ...baseRace, oldRace: { ...oldRaceObj } };
+      baseRace = withInheritedRaceAbility(
+        { ...baseRace, oldRace: { ...oldRaceObj } },
+        choices.memoriaPostumaAbility
+      );
     }
   }
 
@@ -260,7 +272,10 @@ export function resolveCreationRace(
       (r) => r.name === choices.yidishanNaturezaOldRace
     );
     if (oldRaceObj) {
-      baseRace = { ...baseRace, oldRace: { ...oldRaceObj } };
+      baseRace = withInheritedRaceAbility(
+        { ...baseRace, oldRace: { ...oldRaceObj } },
+        choices.yidishanNaturezaAbility
+      );
     }
   }
 
