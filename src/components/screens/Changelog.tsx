@@ -118,6 +118,22 @@ const Changelog: React.FC = () => {
                   aumentar ou reduzir a penalidade à mão.
                 </li>
                 <li>
+                  <strong>Melhoria:</strong> o <strong>Diário</strong> ficou
+                  mais fácil de usar no celular. A barra de cima mostra só o
+                  título, o status e o X, que não sai mais da tela, e as ações
+                  ficam numa barra flutuante sobre o canvas. O botão (ou gesto)
+                  de <strong>voltar</strong> do celular ou do navegador agora
+                  fecha o diário e continua na ficha, em vez de sair da página.
+                </li>
+                <li>
+                  <strong>Melhoria:</strong> conectar blocos no{' '}
+                  <strong>Diário</strong> ficou mais simples: soltar um bloco
+                  perto de outro (ou em cima dele) cria a conexão, com uma
+                  prévia durante o arrasto. O botão <strong>Conectar</strong> do
+                  card entra num modo de escolher o destino por toque, com botão
+                  Cancelar, e a tela continua livre para mover e dar zoom.
+                </li>
+                <li>
                   <strong>Correção:</strong> carregar peso demais agora aplica a
                   penalidade de armadura de –5 nas perícias, como manda o livro.
                   Penalidades extras (como a do Chassi do Golem ou de homebrews)
