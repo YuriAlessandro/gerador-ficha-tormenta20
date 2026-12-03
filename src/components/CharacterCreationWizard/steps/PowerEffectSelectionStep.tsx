@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Box,
   Typography,
@@ -432,6 +432,17 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
     deityPowerPool,
     selectedDeityPowers,
   ]);
+
+  // Estado inicial dos acordeões, congelado na montagem. `defaultExpanded` não
+  // pode mudar depois (aviso do MUI), e um poder que aparece DEPOIS — a
+  // Deformidade do Lefou ao ser escolhida na Memória Póstuma — abre já
+  // expandido, porque o jogador acabou de pedir por ele.
+  const requirementKey = (req: { source: string; powerName: string }) =>
+    `${req.source}-${req.powerName}`;
+  const initialAccordions = useRef({
+    keys: new Set(allRequirements.map(requirementKey)),
+    expanded: allRequirements.length === 1,
+  });
 
   // If no requirements, show message
   if (allRequirements.length === 0) {
@@ -2390,8 +2401,12 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
       </Typography>
       {applicableRequirements.map((powerReq) => (
         <Accordion
-          key={`${powerReq.source}-${powerReq.powerName}`}
-          defaultExpanded={allRequirements.length === 1}
+          key={requirementKey(powerReq)}
+          defaultExpanded={
+            initialAccordions.current.keys.has(requirementKey(powerReq))
+              ? initialAccordions.current.expanded
+              : true
+          }
         >
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>

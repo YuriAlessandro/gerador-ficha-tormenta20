@@ -118,6 +118,7 @@ import {
   applyDeityClassVariant,
   getDeityClassVariant,
 } from '@/data/systems/tormenta20/deuses-de-arton/classes/deityClassVariants';
+import { withInheritedRaceAbility } from '@/functions/raceHeritageAbilities';
 import CharacterBasicInfoStep from './steps/CharacterBasicInfoStep';
 import AttributeBaseValuesStep from './steps/AttributeBaseValuesStep';
 import RaceAttributeStep from './steps/RaceAttributeStep';
@@ -227,6 +228,16 @@ const CharacterCreationWizardModal: React.FC<
   const yidishanNaturezaOldRace =
     selections.powerEffectSelections?.['Natureza Orgânica']?.yidishanOldRace;
 
+  // Habilidade da raça anterior escolhida nesses dois poderes (dependência do
+  // memo da raça: ela entra em `race.abilities` para que as escolhas dela
+  // também sejam pedidas — ex.: Deformidade do Lefou).
+  const memoriaPostumaAbility =
+    selections.powerEffectSelections?.['Memória Póstuma']?.raceAbilities?.[0]
+      ?.abilityName;
+  const yidishanNaturezaAbility =
+    selections.powerEffectSelections?.['Natureza Orgânica']?.raceAbilities?.[0]
+      ?.abilityName;
+
   // Get race and apply customization if provided
   const race: Race | undefined = useMemo(() => {
     let baseRace = dataRegistry.getRaceByName(
@@ -293,7 +304,10 @@ const CharacterCreationWizardModal: React.FC<
       const allRaces = dataRegistry.getRacesBySupplements(supplements);
       const oldRaceObj = allRaces.find((r) => r.name === memoriaPostumaOldRace);
       if (oldRaceObj) {
-        baseRace = { ...baseRace, oldRace: { ...oldRaceObj } };
+        baseRace = withInheritedRaceAbility(
+          { ...baseRace, oldRace: { ...oldRaceObj } },
+          memoriaPostumaAbility
+        );
       }
     }
 
@@ -314,7 +328,10 @@ const CharacterCreationWizardModal: React.FC<
         (r) => r.name === yidishanNaturezaOldRace
       );
       if (oldRaceObj) {
-        baseRace = { ...baseRace, oldRace: { ...oldRaceObj } };
+        baseRace = withInheritedRaceAbility(
+          { ...baseRace, oldRace: { ...oldRaceObj } },
+          yidishanNaturezaAbility
+        );
       }
     }
 
@@ -325,6 +342,8 @@ const CharacterCreationWizardModal: React.FC<
     raceCustomization,
     memoriaPostumaOldRace,
     yidishanNaturezaOldRace,
+    memoriaPostumaAbility,
+    yidishanNaturezaAbility,
     selections.suragelAbility,
   ]);
 

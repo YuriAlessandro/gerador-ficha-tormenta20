@@ -4185,13 +4185,23 @@ export function applyRaceAbilities(
       })) || [],
   });
 
-  sheetClone = (sheetClone.raca.abilities || []).reduce((acc, ability) => {
-    // Extract selections for this specific ability
-    const abilitySelections = manualSelections?.[ability.name];
-    const [newAcc, newSubSteps] = applyPower(acc, ability, abilitySelections);
+  // Percorre o array VIVO, não uma cópia: Memória Póstuma (Osteon/Soterrado) e
+  // Natureza Orgânica (Yidishan) acrescentam a habilidade da raça anterior a
+  // `raca.abilities` durante este laço. Ela precisa ser aplicada nesta mesma
+  // passada, com as escolhas do jogador (`manualSelections[nome]`); antes, só
+  // rodava no recálculo seguinte, sem escolhas, e caía no sorteio.
+  let index = 0;
+  while (index < (sheetClone.raca.abilities || []).length) {
+    const ability = sheetClone.raca.abilities[index];
+    const [newSheet, newSubSteps] = applyPower(
+      sheetClone,
+      ability,
+      manualSelections?.[ability.name]
+    );
     subSteps.push(...newSubSteps);
-    return newAcc;
-  }, sheetClone);
+    sheetClone = newSheet;
+    index += 1;
+  }
 
   if (subSteps.length) {
     sheetClone.steps.push({
