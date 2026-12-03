@@ -159,6 +159,13 @@ const Changelog: React.FC = () => {
                   penalidade de armadura.
                 </li>
                 <li>
+                  <strong>Correção:</strong> a{' '}
+                  <strong>Casaca de apetrechos</strong> vestida agora aplica a
+                  penalidade de armadura de –2, além dos 4 espaços de carga.
+                  Guardada na mochila, nenhum dos dois vale. Vale também para
+                  fichas já salvas.
+                </li>
+                <li>
                   <strong>Correção:</strong> bônus de CD e de custo de magia que
                   só estavam no texto agora são aplicados sozinhos na ficha e na
                   hora de lançar: <strong>Fortalecimento Arcano</strong> (CD +1,
