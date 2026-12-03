@@ -41,9 +41,9 @@ const defesa = (des: number, armor?: DefenseEquipment) =>
 describe('armadura pesada de mitral', () => {
   it('limite: leve/sem armadura não limita; pesada zera; pesada de mitral, 2', () => {
     expect(defenseAttributeCap(undefined)).toBe(Infinity);
-    expect(defenseAttributeCap(Armaduras.COURO as DefenseEquipment)).toBe(
-      Infinity
-    );
+    expect(
+      defenseAttributeCap(Armaduras.ARMADURADECOURO as DefenseEquipment)
+    ).toBe(Infinity);
     expect(defenseAttributeCap(brunea(false))).toBe(0);
     expect(defenseAttributeCap(brunea(true))).toBe(2);
   });
