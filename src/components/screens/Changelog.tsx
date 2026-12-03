@@ -178,6 +178,15 @@ const Changelog: React.FC = () => {
                   magias que custam –1 PM são escolhidas na própria ficha. Vale
                   também para fichas já salvas.
                 </li>
+                <li>
+                  <strong>Correção:</strong> armas de{' '}
+                  <strong>Gelo Eterno</strong> (+2 de frio) e de{' '}
+                  <strong>Cristal de Sol</strong> (+2 de fogo) agora somam esse
+                  dano na rolagem de ataque. Antes, a rolagem mostrava só o dano
+                  da arma. Vale também para dano extra fixo (como
+                  &quot;+2&quot;) cadastrado à mão no editor de item e para
+                  fichas já salvas.
+                </li>
               </ul>
 
               <h3>4.39</h3>
