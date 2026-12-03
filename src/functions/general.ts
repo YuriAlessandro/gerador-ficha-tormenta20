@@ -32,12 +32,12 @@ import {
 } from './healInheritedArcanistaPath';
 import { refreshBagItemsFromCatalog } from './bagCatalogRefresh';
 import { isBonusActive, evaluateBonusCondition } from './bonusConditions';
-import { getSheetWornArmor, isWearingHeavyArmor } from './wornArmor';
+import { getSheetWornArmor } from './wornArmor';
 import { calculateCurrencySpaces, ignoresEncumbrance } from './encumbrance';
 import { applyExtraArmorPenaltyToSkills } from './armorPenalty';
 import {
   getHeavyArmorPowerBonuses,
-  hasFanatico,
+  wornArmorReducesDisplacement,
 } from './powers/heavyArmorPowers';
 import { getCarapacaKappaBonuses } from './powers/kappaCarapaca';
 import { getGrantedPowerPool } from './powers/grantedPowerPool';
@@ -6744,9 +6744,7 @@ export default function generateRandomSheet(
     });
   }
 
-  // Fanático: "seu deslocamento não é reduzido por usar armaduras pesadas".
-  const hasHeavyArmor =
-    isWearingHeavyArmor(charSheet) && !hasFanatico(charSheet);
+  const hasHeavyArmor = wornArmorReducesDisplacement(charSheet);
   const displacement = calcDisplacement(
     charSheet.bag,
     getRaceDisplacement(charSheet.raca),

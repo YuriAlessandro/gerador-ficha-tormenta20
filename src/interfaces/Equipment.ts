@@ -521,6 +521,11 @@ export interface DefenseEquipment extends Equipment {
    * catálogo vence `isHeavyArmor: false` — ver `isHeavyArmor()`.
    */
   lightArmorOverride?: true;
+  /**
+   * Armadura pesada que NÃO reduz o deslocamento (ex.: Armadura de quitina).
+   * Só tem efeito junto de `isHeavyArmor`; ver `armorReducesDisplacement`.
+   */
+  noDisplacementPenalty?: boolean;
 }
 
 export interface CombatItems {

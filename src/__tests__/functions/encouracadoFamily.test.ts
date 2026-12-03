@@ -33,6 +33,7 @@ import { ClassDescription } from '../../interfaces/Class';
 import { GeneralPower } from '../../interfaces/Poderes';
 import combatPowers from '../../data/systems/tormenta20/powers/combatPowers';
 import { HEROIS_ARTON_ARMORS as hdaArmors } from '../../data/systems/tormenta20/herois-de-arton/equipment/armors';
+import { AMEACAS_ARTON_ARMORS as adaArmors } from '../../data/systems/tormenta20/ameacas-de-arton/equipment/armors';
 import hdaCombatPowers from '../../data/systems/tormenta20/herois-de-arton/powers/combatPowers';
 import atlasOriginPowers from '../../data/systems/tormenta20/atlas-de-arton/powers/originPowers';
 import {
@@ -273,6 +274,36 @@ describe('Fanático — deslocamento não reduzido por armadura pesada', () => {
 
     expect(comPesada).toBe(semArmadura - 3);
     expect(comPesadaEFanatico).toBe(semArmadura);
+  });
+});
+
+describe('Armadura de quitina — pesada, mas não reduz o deslocamento', () => {
+  // Bug relatado (nov/2026): ao virar armadura pesada (v4.39) a quitina passou
+  // a aplicar o −3m, contrariando o próprio texto do item.
+  const QUITINA = adaArmors.ARMADURA_DE_QUITINA;
+
+  it('continua sendo armadura pesada (Defesa sem atributo)', () => {
+    const semArmadura = buildSheet({});
+    const comQuitina = buildSheet({ armor: QUITINA });
+    // Pesada: soma só o bônus da armadura, sem o modificador de Destreza.
+    expect(recalculateSheet(comQuitina).defesa).toBe(
+      recalculateSheet(semArmadura).defesa - 1 + QUITINA.defenseBonus
+    );
+  });
+
+  it('não aplica a penalidade de −3m', () => {
+    const semArmadura = recalculateSheet(buildSheet({})).displacement;
+    expect(recalculateSheet(buildSheet({ armor: QUITINA })).displacement).toBe(
+      semArmadura
+    );
+  });
+
+  it('vale para fichas salvas cuja cópia do item não tem o campo', () => {
+    const semArmadura = recalculateSheet(buildSheet({})).displacement;
+    const copiaAntiga = _.omit(QUITINA, 'noDisplacementPenalty');
+    expect(
+      recalculateSheet(buildSheet({ armor: copiaAntiga })).displacement
+    ).toBe(semArmadura);
   });
 });
 

@@ -88,7 +88,7 @@ import {
 import { applyExtraArmorPenaltyToSkills } from './armorPenalty';
 import {
   getHeavyArmorPowerBonuses,
-  hasFanatico,
+  wornArmorReducesDisplacement,
 } from './powers/heavyArmorPowers';
 import { getCarapacaKappaBonuses } from './powers/kappaCarapaca';
 import {
@@ -2731,8 +2731,7 @@ export function recalculateSheet(
       // Com a condição ligada, o −3m já vem do bônus dela.
       isSheetOverloaded(updatedSheet) && !hasOverloadedCondition(updatedSheet),
       ignoresEncumbrance(updatedSheet),
-      // Fanático: "seu deslocamento não é reduzido por usar armaduras pesadas".
-      heavyArmor && !hasFanatico(updatedSheet)
+      wornArmorReducesDisplacement(updatedSheet)
     );
   }
 
