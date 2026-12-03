@@ -132,7 +132,11 @@ const Changelog: React.FC = () => {
                   <strong>Correção:</strong> escolher um{' '}
                   <strong>Aumento de Atributo</strong> depois de um aumento de
                   Inteligência que deu perícias não trava mais a escolha em
-                  &quot;0 atributos&quot;.
+                  &quot;0 atributos&quot;, ao subir de nível e na criação direto
+                  em nível alto. Antes, o assistente também deixava avançar sem
+                  escolher atributo nenhum. Pelo mesmo motivo, escolher{' '}
+                  <strong>Treinamento em Perícia</strong> pela segunda vez não
+                  pedia nenhuma perícia, e agora pede uma.
                 </li>
                 <li>
                   <strong>Correção:</strong> ao sair da tela de criação com
