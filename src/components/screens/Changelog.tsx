@@ -144,6 +144,20 @@ const Changelog: React.FC = () => {
                   destino abre completa. Antes, telas que recebiam dados pela
                   navegação abriam vazias.
                 </li>
+                <li>
+                  <strong>Correção:</strong> desmarcar <strong>Pesada</strong>{' '}
+                  no editor de uma armadura pesada do livro (como a Cota de
+                  Malha) agora a transforma em armadura leve: a Destreza entra
+                  na Defesa e o deslocamento deixa de ser reduzido. Útil para
+                  itens como a <strong>Cota élfica</strong>. Antes, o checkbox
+                  não tinha efeito.
+                </li>
+                <li>
+                  <strong>Correção:</strong> armaduras pesadas de{' '}
+                  <strong>mitral</strong> agora somam até 2 pontos de Destreza
+                  na Defesa, como manda o livro. Antes, o mitral só reduzia a
+                  penalidade de armadura.
+                </li>
               </ul>
 
               <h3>4.39</h3>
