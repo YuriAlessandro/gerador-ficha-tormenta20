@@ -52,6 +52,11 @@ import { buildUsurparCastCheck } from '@/functions/spells/usurpar';
 import { getSpellDCBonus } from '@/functions/spells/spellDC';
 import { getPoderCapturadoDefinition } from '@/functions/powers/poderCapturadoEffects';
 import {
+  hasEditableRaceChoice,
+  RACE_CHOICE_ABILITIES,
+  RaceChoiceAbility,
+} from '@/functions/powers/raceChoiceEdits';
+import {
   getManeuverBonus,
   getManeuverWeaponOptions,
   MANEUVERS,
@@ -178,6 +183,7 @@ import {
 } from '@/functions/spells/modifiers';
 import PowerSpellChoiceAction from './PowerSpellChoiceAction';
 import PoderCapturadoEditDrawer from './EditDrawers/PoderCapturadoEditDrawer';
+import RaceChoiceEditDialog from './EditDrawers/RaceChoiceEditDialog';
 import PoderCapturadoAction from './PoderCapturadoAction';
 import LevelUpWizardModal from '../LevelUpWizard/LevelUpWizardModal';
 import CharacterSheet, {
@@ -387,6 +393,8 @@ const Result: React.FC<ResultProps> = (props) => {
   const [parodyDialogOpen, setParodyDialogOpen] = useState(false);
   const [poderCapturadoDrawerOpen, setPoderCapturadoDrawerOpen] =
     useState(false);
+  const [raceChoiceAbility, setRaceChoiceAbility] =
+    useState<RaceChoiceAbility | null>(null);
   const [spellEffectDef, setSpellEffectDef] =
     useState<ActivePowerDefinition | null>(null);
   // Efeitos das opções de lançamento (Barreira Mística), oferecidos em fila
@@ -472,6 +480,20 @@ const Result: React.FC<ResultProps> = (props) => {
       if (onSheetUpdate) onSheetUpdate(updatedSheet);
     },
     [onSheetUpdate]
+  );
+
+  // Escolha de Versátil/Deformidade refeita: recalcula com a ficha anterior
+  // como original, para o recálculo reverter os efeitos do poder que saiu.
+  const handleRaceChoiceSave = useCallback(
+    (sheetWithNewChoice: CharacterSheet) => {
+      const updatedSheet = recalculateSheet(sheetWithNewChoice, currentSheet);
+      if (updatedSheet.bag && !updatedSheet.bag.getEquipments) {
+        updatedSheet.bag = Bag.fromStored(updatedSheet.bag);
+      }
+      setCurrentSheet(updatedSheet);
+      if (onSheetUpdate) onSheetUpdate(updatedSheet);
+    },
+    [currentSheet, onSheetUpdate]
   );
 
   const handleActiveEffectActivate = useCallback(
@@ -3183,6 +3205,28 @@ const Result: React.FC<ResultProps> = (props) => {
                     </IconButton>
                   </Tooltip>
                 ),
+                ...Object.fromEntries(
+                  RACE_CHOICE_ABILITIES.filter(
+                    (ability) =>
+                      !!onSheetUpdate &&
+                      hasEditableRaceChoice(currentSheet, ability)
+                  ).map((ability) => [
+                    ability,
+                    <Tooltip key={ability} title='Alterar escolhas' arrow>
+                      {/* `span`: no desktop a linha do poder é um
+                          AccordionSummary (<button>); botão dentro de botão
+                          é HTML inválido. */}
+                      <IconButton
+                        component='span'
+                        size='small'
+                        aria-label={`Alterar escolhas de ${ability}`}
+                        onClick={() => setRaceChoiceAbility(ability)}
+                      >
+                        <EditIcon fontSize='small' color='primary' />
+                      </IconButton>
+                    </Tooltip>,
+                  ])
+                ),
                 'Poder Capturado': (
                   <PoderCapturadoAction
                     sheet={currentSheet}
@@ -3870,6 +3914,15 @@ const Result: React.FC<ResultProps> = (props) => {
               tempPM={currentSheet.tempPM ?? 0}
               onCast={handleSpellCast}
               characterName={nome}
+            />
+          )}
+
+          {onSheetUpdate && (
+            <RaceChoiceEditDialog
+              ability={raceChoiceAbility}
+              sheet={currentSheet}
+              onClose={() => setRaceChoiceAbility(null)}
+              onSave={handleRaceChoiceSave}
             />
           )}
 
