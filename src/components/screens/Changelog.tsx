@@ -94,6 +94,14 @@ const Changelog: React.FC = () => {
                   aparelho.
                 </li>
                 <li>
+                  <strong>Novo:</strong> as escolhas de{' '}
+                  <strong>Versátil</strong> (Humano) e de{' '}
+                  <strong>Deformidade</strong> (Lefou) agora podem ser trocadas
+                  na ficha pronta: na aba Poderes, o card da habilidade ganhou o
+                  botão <strong>Alterar escolhas</strong>, com as mesmas opções
+                  da criação. Antes só dava para remover o poder recebido.
+                </li>
+                <li>
                   <strong>Melhoria:</strong> o passo de{' '}
                   <strong>complicação</strong> na criação de ficha ganhou um
                   filtro: digite um nome ou trecho da descrição para achar a
@@ -209,6 +217,14 @@ const Changelog: React.FC = () => {
                   continua contando como armadura pesada, mas não reduz mais o
                   deslocamento em 3m, como diz o próprio item. Vale também para
                   fichas já salvas.
+                </li>
+                <li>
+                  <strong>Correção:</strong> Osteon e Soterrado que herdam a{' '}
+                  <strong>Deformidade</strong> do Lefou pela{' '}
+                  <strong>Memória Póstuma</strong> (e Yidishan, pela{' '}
+                  <strong>Natureza Orgânica</strong>) agora escolhem as perícias
+                  e o poder da Tormenta na criação. Antes, a escolha era
+                  sorteada sem perguntar.
                 </li>
               </ul>
 
