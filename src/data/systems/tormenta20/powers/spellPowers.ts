@@ -7,7 +7,8 @@ import Skill from '../../../../interfaces/Skills';
 
 // "Todos os poderes deste grupo possuem como pré-requisito lançar magias"
 // (JdA): vale magia de raça ou origem (Tatuagem Mística do qareen…), não só
-// a habilidade de classe Magias.
+// a habilidade de classe Magias. Exceção: Escrever Pergaminho e Preparar
+// Poção pedem explicitamente a habilidade de classe Magias.
 const magicPowers: Record<string, GeneralPower> = {
   CELEBRAR_RITUAL: {
     name: 'Celebrar Ritual',
@@ -45,7 +46,7 @@ const magicPowers: Record<string, GeneralPower> = {
     type: GeneralPowerType.MAGIA,
     requirements: [
       [
-        { type: RequirementType.LANCAR_MAGIAS },
+        { type: RequirementType.HABILIDADE, name: 'Magias' },
         { type: RequirementType.PERICIA, name: 'Ofício' },
       ],
     ],
@@ -135,7 +136,7 @@ const magicPowers: Record<string, GeneralPower> = {
     type: GeneralPowerType.MAGIA,
     requirements: [
       [
-        { type: RequirementType.LANCAR_MAGIAS },
+        { type: RequirementType.HABILIDADE, name: 'Magias' },
         { type: RequirementType.PERICIA, name: Skill.OFICIO_ALQUIMIA },
       ],
     ],
