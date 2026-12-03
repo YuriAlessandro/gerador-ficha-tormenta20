@@ -158,6 +158,19 @@ const Changelog: React.FC = () => {
                   na Defesa, como manda o livro. Antes, o mitral só reduzia a
                   penalidade de armadura.
                 </li>
+                <li>
+                  <strong>Correção:</strong> bônus de CD e de custo de magia que
+                  só estavam no texto agora são aplicados sozinhos na ficha e na
+                  hora de lançar: <strong>Fortalecimento Arcano</strong> (CD +1,
+                  ou +2 com magias de 4º círculo), <strong>Necrologia</strong>{' '}
+                  do Necromante (CD de necromancia), os mascotes{' '}
+                  <strong>Camundongo Espiritual</strong> e{' '}
+                  <strong>Fada-Borboleta</strong> do Treinador e a{' '}
+                  <strong>Herança Aprimorada</strong> do Feiticeiro nas
+                  linhagens Feérica, Dracônica, Abençoada e Rubra. Na Rubra, as
+                  magias que custam –1 PM são escolhidas na própria ficha. Vale
+                  também para fichas já salvas.
+                </li>
               </ul>
 
               <h3>4.39</h3>
