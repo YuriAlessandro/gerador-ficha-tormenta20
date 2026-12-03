@@ -203,6 +203,13 @@ const Changelog: React.FC = () => {
                   &quot;+2&quot;) cadastrado à mão no editor de item e para
                   fichas já salvas.
                 </li>
+                <li>
+                  <strong>Correção:</strong> a{' '}
+                  <strong>Armadura de quitina</strong> (Ameaças de Arton)
+                  continua contando como armadura pesada, mas não reduz mais o
+                  deslocamento em 3m, como diz o próprio item. Vale também para
+                  fichas já salvas.
+                </li>
               </ul>
 
               <h3>4.39</h3>
