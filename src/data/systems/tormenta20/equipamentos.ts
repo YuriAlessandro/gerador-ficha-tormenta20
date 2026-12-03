@@ -919,6 +919,34 @@ export function isHeavyArmor(armor: DefenseEquipment): boolean {
   return armor.isHeavyArmor === true;
 }
 
+/**
+ * Armaduras pesadas de catálogo que não reduzem o deslocamento. Autoritativo
+ * por nome pelo mesmo motivo de `KNOWN_HEAVY_NAMES`: a ficha salva guarda uma
+ * cópia do item, e as cópias anteriores ao campo não o têm.
+ */
+const KNOWN_NO_DISPLACEMENT_PENALTY_NAMES = new Set(
+  [
+    ...EQUIPAMENTOS.armaduraPesada,
+    ...Object.values(HEROIS_ARTON_ARMORS),
+    ...Object.values(AMEACAS_ARTON_ARMORS),
+  ]
+    .filter(
+      (armor) => (armor as DefenseEquipment).noDisplacementPenalty === true
+    )
+    .map((armor) => armor.nome)
+);
+
+/**
+ * A armadura reduz o deslocamento em 3m? Toda armadura pesada reduz, exceto as
+ * marcadas com `noDisplacementPenalty` (Armadura de quitina). Não considera
+ * poderes da ficha (Fanático) — ver `wornArmorReducesDisplacement`.
+ */
+export function armorReducesDisplacement(armor: DefenseEquipment): boolean {
+  if (!isHeavyArmor(armor)) return false;
+  if (KNOWN_NO_DISPLACEMENT_PENALTY_NAMES.has(armor.nome)) return false;
+  return armor.noDisplacementPenalty !== true;
+}
+
 export const bardInstruments: string[] = [
   'Violão',
   'Violino',

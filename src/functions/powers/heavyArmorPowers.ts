@@ -17,7 +17,8 @@
  */
 import CharacterSheet, { SheetBonus } from '../../interfaces/CharacterSheet';
 import { RequirementType } from '../../interfaces/Poderes';
-import { isWearingHeavyArmor } from '../wornArmor';
+import { getSheetWornArmor, isWearingHeavyArmor } from '../wornArmor';
+import { armorReducesDisplacement } from '../../data/systems/tormenta20/equipamentos';
 
 export const ENCOURACADO_POWER_NAME = 'Encouraçado';
 export const ENCASTELADO_POWER_NAME = 'Encastelado';
@@ -34,6 +35,17 @@ function hasGeneralPower(sheet: CharacterSheet, name: string): boolean {
  */
 export function hasFanatico(sheet: CharacterSheet): boolean {
   return hasGeneralPower(sheet, FANATICO_POWER_NAME);
+}
+
+/**
+ * A armadura vestida aplica a penalidade de −3m no deslocamento? Fonte única
+ * para os dois motores (`recalculateSheet` e a geração em `general.ts`):
+ * armadura pesada vestida, que não seja isenta pelo próprio dado (Armadura de
+ * quitina) nem pelo poder Fanático.
+ */
+export function wornArmorReducesDisplacement(sheet: CharacterSheet): boolean {
+  const worn = getSheetWornArmor(sheet);
+  return !!worn && armorReducesDisplacement(worn) && !hasFanatico(sheet);
 }
 
 /**

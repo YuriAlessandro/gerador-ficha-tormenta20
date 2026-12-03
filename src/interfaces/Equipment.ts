@@ -515,6 +515,11 @@ export interface DefenseEquipment extends Equipment {
   baseArmorPenalty?: number;
   // Flag to indicate if this is a heavy armor (affects defense calculation)
   isHeavyArmor?: boolean;
+  /**
+   * Armadura pesada que NÃO reduz o deslocamento (ex.: Armadura de quitina).
+   * Só tem efeito junto de `isHeavyArmor`; ver `armorReducesDisplacement`.
+   */
+  noDisplacementPenalty?: boolean;
 }
 
 export interface CombatItems {
