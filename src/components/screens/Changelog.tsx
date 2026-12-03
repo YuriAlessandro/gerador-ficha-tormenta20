@@ -35,7 +35,7 @@ const Changelog: React.FC = () => {
           <h1 style={{ fontFamily: 'Tfont' }}>Changelog</h1>
           <p>
             Segue a lista de mudanças no projeto. Última atualização em
-            24/11/2026 (v4.39).
+            03/12/2026 (v4.40).
           </p>
 
           <p>
@@ -74,6 +74,74 @@ const Changelog: React.FC = () => {
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
+              <h3>4.40</h3>
+              <ul>
+                <li>
+                  <strong>Novo:</strong> agora dá para apoiar o projeto com{' '}
+                  <strong>Pix</strong>, nos planos mensais e anuais. É o Pix
+                  Automático: você autoriza uma vez no app do banco e as
+                  renovações são debitadas sozinhas. O apoio é liberado assim
+                  que o banco confirma o primeiro pagamento, o que pode levar
+                  alguns minutos.
+                </li>
+                <li>
+                  <strong>Novo:</strong> é Natal no Fichas de Nimb! Durante
+                  dezembro, o site ganha <strong>neve caindo</strong> e um{' '}
+                  <strong>gorro de Papai Noel</strong> no logo. Quem preferir
+                  sem neve pode desligar em <strong>Neve de Natal</strong>, nas
+                  configurações do menu lateral. A neve não aparece na mesa
+                  virtual nem para quem ativou a redução de movimento no
+                  aparelho.
+                </li>
+                <li>
+                  <strong>Melhoria:</strong> o passo de{' '}
+                  <strong>complicação</strong> na criação de ficha ganhou um
+                  filtro: digite um nome ou trecho da descrição para achar a
+                  complicação sem rolar a lista inteira.
+                </li>
+                <li>
+                  <strong>Melhoria:</strong> o limite de <strong>builds</strong>{' '}
+                  agora acompanha o seu plano, igual ao de fichas: 10 no plano
+                  grátis, 15 no Nível 1, 20 no Nível 2 e ilimitado no Nível 3,
+                  contando o bônus temporário de limites. Antes era 10 para todo
+                  mundo.
+                </li>
+                <li>
+                  <strong>Melhoria:</strong> a lista pública de builds (página
+                  de Builds e início) carrega mais rápido, e deixou de enviar
+                  quem votou em cada build.
+                </li>
+                <li>
+                  <strong>Melhoria:</strong> o editor de <strong>Defesa</strong>{' '}
+                  ganhou o campo{' '}
+                  <strong>Ajuste de Penalidade de Armadura</strong>, para
+                  aumentar ou reduzir a penalidade à mão.
+                </li>
+                <li>
+                  <strong>Correção:</strong> carregar peso demais agora aplica a
+                  penalidade de armadura de –5 nas perícias, como manda o livro.
+                  Penalidades extras (como a do Chassi do Golem ou de homebrews)
+                  também passam a chegar às perícias.
+                </li>
+                <li>
+                  <strong>Correção:</strong> a condição{' '}
+                  <strong>Sobrecarregado</strong> reduzia a penalidade de
+                  armadura em vez de aumentar, e agora aumenta como deve.
+                </li>
+                <li>
+                  <strong>Correção:</strong> escolher um{' '}
+                  <strong>Aumento de Atributo</strong> depois de um aumento de
+                  Inteligência que deu perícias não trava mais a escolha em
+                  &quot;0 atributos&quot;.
+                </li>
+                <li>
+                  <strong>Correção:</strong> ao sair da tela de criação com
+                  &quot;<strong>Sair Sem Salvar</strong>&quot;, a página de
+                  destino abre completa. Antes, telas que recebiam dados pela
+                  navegação abriam vazias.
+                </li>
+              </ul>
+
               <h3>4.39</h3>
 
               <Typography variant='body1' sx={{ mt: 2 }}>
