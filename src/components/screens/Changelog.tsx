@@ -35,7 +35,7 @@ const Changelog: React.FC = () => {
           <h1 style={{ fontFamily: 'Tfont' }}>Changelog</h1>
           <p>
             Segue a lista de mudanças no projeto. Última atualização em
-            03/12/2026 (v4.40).
+            04/12/2026 (v4.40).
           </p>
 
           <p>
@@ -225,6 +225,19 @@ const Changelog: React.FC = () => {
                   <strong>Natureza Orgânica</strong>) agora escolhem as perícias
                   e o poder da Tormenta na criação. Antes, a escolha era
                   sorteada sem perguntar.
+                </li>
+                <li>
+                  <strong>Correção:</strong> os{' '}
+                  <strong>poderes de Magia</strong> agora exigem apenas lançar
+                  magias, como diz o livro, e não mais a habilidade de classe
+                  Magias. Assim, quem tem magia de raça ou de origem (como o
+                  Qareen com a <strong>Tatuagem Mística</strong>) pode pegar{' '}
+                  <strong>Foco em Magia</strong>,{' '}
+                  <strong>Magia Ampliada</strong>,{' '}
+                  <strong>Magia Discreta</strong>,{' '}
+                  <strong>Magia Ilimitada</strong> e{' '}
+                  <strong>Celebrar Ritual</strong>. Escrever Pergaminho e
+                  Preparar Poção continuam exigindo a habilidade de classe.
                 </li>
               </ul>
 
