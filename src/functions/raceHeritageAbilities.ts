@@ -42,3 +42,23 @@ export function findSelectableRaceAbility(
     options.find((o) => o.ability.name === storedValue)
   );
 }
+
+/**
+ * Acrescenta a `race.abilities` a habilidade da raça anterior escolhida em
+ * Memória Póstuma (Osteon/Soterrado) ou Natureza Orgânica (Yidishan).
+ *
+ * Uso: a raça que o assistente de criação exibe. O passo "Efeitos de Poderes"
+ * deriva as escolhas pendentes de `race.abilities`; sem a habilidade herdada
+ * ali, as escolhas DELA (ex.: as perícias e o poder da Deformidade do Lefou)
+ * nunca eram pedidas. Exige `race.oldRace` já resolvida. Idempotente.
+ */
+export function withInheritedRaceAbility(
+  race: Race,
+  storedValue: string | undefined
+): Race {
+  if (!race.oldRace || !storedValue) return race;
+  const found = findSelectableRaceAbility(race.oldRace, storedValue);
+  if (!found) return race;
+  if (race.abilities.some((a) => a.name === found.ability.name)) return race;
+  return { ...race, abilities: [...race.abilities, found.ability] };
+}

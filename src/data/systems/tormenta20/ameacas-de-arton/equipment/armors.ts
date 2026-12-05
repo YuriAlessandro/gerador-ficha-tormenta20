@@ -60,9 +60,8 @@ export const AMEACAS_ARTON_ARMORS = {
     spaces: 5,
     group: 'Armadura',
     isHeavyArmor: true,
+    noDisplacementPenalty: true,
     preco: 350,
-    // A isenção de redução de deslocamento precisa de um gancho no motor (como
-    // o de Fanático em `recalculateSheet`), não de um bônus — fica só no texto.
     descricao:
       'Embora seja uma armadura pesada, não reduz o deslocamento do usuário.',
   },

@@ -35,7 +35,7 @@ const Changelog: React.FC = () => {
           <h1 style={{ fontFamily: 'Tfont' }}>Changelog</h1>
           <p>
             Segue a lista de mudanças no projeto. Última atualização em
-            24/11/2026 (v4.39).
+            04/12/2026 (v4.40).
           </p>
 
           <p>
@@ -74,6 +74,173 @@ const Changelog: React.FC = () => {
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
+              <h3>4.40</h3>
+              <ul>
+                <li>
+                  <strong>Novo:</strong> agora dá para apoiar o projeto com{' '}
+                  <strong>Pix</strong>, nos planos mensais e anuais. É o Pix
+                  Automático: você autoriza uma vez no app do banco e as
+                  renovações são debitadas sozinhas. O apoio é liberado assim
+                  que o banco confirma o primeiro pagamento, o que pode levar
+                  alguns minutos.
+                </li>
+                <li>
+                  <strong>Novo:</strong> é Natal no Fichas de Nimb! Durante
+                  dezembro, o site ganha <strong>neve caindo</strong> e um{' '}
+                  <strong>gorro de Papai Noel</strong> no logo. Quem preferir
+                  sem neve pode desligar em <strong>Neve de Natal</strong>, nas
+                  configurações do menu lateral. A neve não aparece na mesa
+                  virtual nem para quem ativou a redução de movimento no
+                  aparelho.
+                </li>
+                <li>
+                  <strong>Novo:</strong> as escolhas de{' '}
+                  <strong>Versátil</strong> (Humano) e de{' '}
+                  <strong>Deformidade</strong> (Lefou) agora podem ser trocadas
+                  na ficha pronta: na aba Poderes, o card da habilidade ganhou o
+                  botão <strong>Alterar escolhas</strong>, com as mesmas opções
+                  da criação. Antes só dava para remover o poder recebido.
+                </li>
+                <li>
+                  <strong>Melhoria:</strong> o passo de{' '}
+                  <strong>complicação</strong> na criação de ficha ganhou um
+                  filtro: digite um nome ou trecho da descrição para achar a
+                  complicação sem rolar a lista inteira.
+                </li>
+                <li>
+                  <strong>Melhoria:</strong> o limite de <strong>builds</strong>{' '}
+                  agora acompanha o seu plano, igual ao de fichas: 10 no plano
+                  grátis, 15 no Nível 1, 20 no Nível 2 e ilimitado no Nível 3,
+                  contando o bônus temporário de limites. Antes era 10 para todo
+                  mundo.
+                </li>
+                <li>
+                  <strong>Melhoria:</strong> a lista pública de builds (página
+                  de Builds e início) carrega mais rápido, e deixou de enviar
+                  quem votou em cada build.
+                </li>
+                <li>
+                  <strong>Melhoria:</strong> o editor de <strong>Defesa</strong>{' '}
+                  ganhou o campo{' '}
+                  <strong>Ajuste de Penalidade de Armadura</strong>, para
+                  aumentar ou reduzir a penalidade à mão.
+                </li>
+                <li>
+                  <strong>Melhoria:</strong> o <strong>Diário</strong> ficou
+                  mais fácil de usar no celular. A barra de cima mostra só o
+                  título, o status e o X, que não sai mais da tela, e as ações
+                  ficam numa barra flutuante sobre o canvas. O botão (ou gesto)
+                  de <strong>voltar</strong> do celular ou do navegador agora
+                  fecha o diário e continua na ficha, em vez de sair da página.
+                </li>
+                <li>
+                  <strong>Melhoria:</strong> conectar blocos no{' '}
+                  <strong>Diário</strong> ficou mais simples: soltar um bloco
+                  perto de outro (ou em cima dele) cria a conexão, com uma
+                  prévia durante o arrasto. O botão <strong>Conectar</strong> do
+                  card entra num modo de escolher o destino por toque, com botão
+                  Cancelar, e a tela continua livre para mover e dar zoom.
+                </li>
+                <li>
+                  <strong>Correção:</strong> carregar peso demais agora aplica a
+                  penalidade de armadura de –5 nas perícias, como manda o livro.
+                  Penalidades extras (como a do Chassi do Golem ou de homebrews)
+                  também passam a chegar às perícias.
+                </li>
+                <li>
+                  <strong>Correção:</strong> a condição{' '}
+                  <strong>Sobrecarregado</strong> reduzia a penalidade de
+                  armadura em vez de aumentar, e agora aumenta como deve.
+                </li>
+                <li>
+                  <strong>Correção:</strong> escolher um{' '}
+                  <strong>Aumento de Atributo</strong> depois de um aumento de
+                  Inteligência que deu perícias não trava mais a escolha em
+                  &quot;0 atributos&quot;, ao subir de nível e na criação direto
+                  em nível alto. Antes, o assistente também deixava avançar sem
+                  escolher atributo nenhum. Pelo mesmo motivo, escolher{' '}
+                  <strong>Treinamento em Perícia</strong> pela segunda vez não
+                  pedia nenhuma perícia, e agora pede uma.
+                </li>
+                <li>
+                  <strong>Correção:</strong> ao sair da tela de criação com
+                  &quot;<strong>Sair Sem Salvar</strong>&quot;, a página de
+                  destino abre completa. Antes, telas que recebiam dados pela
+                  navegação abriam vazias.
+                </li>
+                <li>
+                  <strong>Correção:</strong> desmarcar <strong>Pesada</strong>{' '}
+                  no editor de uma armadura pesada do livro (como a Cota de
+                  Malha) agora a transforma em armadura leve: a Destreza entra
+                  na Defesa e o deslocamento deixa de ser reduzido. Útil para
+                  itens como a <strong>Cota élfica</strong>. Antes, o checkbox
+                  não tinha efeito.
+                </li>
+                <li>
+                  <strong>Correção:</strong> armaduras pesadas de{' '}
+                  <strong>mitral</strong> agora somam até 2 pontos de Destreza
+                  na Defesa, como manda o livro. Antes, o mitral só reduzia a
+                  penalidade de armadura.
+                </li>
+                <li>
+                  <strong>Correção:</strong> a{' '}
+                  <strong>Casaca de apetrechos</strong> vestida agora aplica a
+                  penalidade de armadura de –2, além dos 4 espaços de carga.
+                  Guardada na mochila, nenhum dos dois vale. Vale também para
+                  fichas já salvas.
+                </li>
+                <li>
+                  <strong>Correção:</strong> bônus de CD e de custo de magia que
+                  só estavam no texto agora são aplicados sozinhos na ficha e na
+                  hora de lançar: <strong>Fortalecimento Arcano</strong> (CD +1,
+                  ou +2 com magias de 4º círculo), <strong>Necrologia</strong>{' '}
+                  do Necromante (CD de necromancia), os mascotes{' '}
+                  <strong>Camundongo Espiritual</strong> e{' '}
+                  <strong>Fada-Borboleta</strong> do Treinador e a{' '}
+                  <strong>Herança Aprimorada</strong> do Feiticeiro nas
+                  linhagens Feérica, Dracônica, Abençoada e Rubra. Na Rubra, as
+                  magias que custam –1 PM são escolhidas na própria ficha. Vale
+                  também para fichas já salvas.
+                </li>
+                <li>
+                  <strong>Correção:</strong> armas de{' '}
+                  <strong>Gelo Eterno</strong> (+2 de frio) e de{' '}
+                  <strong>Cristal de Sol</strong> (+2 de fogo) agora somam esse
+                  dano na rolagem de ataque. Antes, a rolagem mostrava só o dano
+                  da arma. Vale também para dano extra fixo (como
+                  &quot;+2&quot;) cadastrado à mão no editor de item e para
+                  fichas já salvas.
+                </li>
+                <li>
+                  <strong>Correção:</strong> a{' '}
+                  <strong>Armadura de quitina</strong> (Ameaças de Arton)
+                  continua contando como armadura pesada, mas não reduz mais o
+                  deslocamento em 3m, como diz o próprio item. Vale também para
+                  fichas já salvas.
+                </li>
+                <li>
+                  <strong>Correção:</strong> Osteon e Soterrado que herdam a{' '}
+                  <strong>Deformidade</strong> do Lefou pela{' '}
+                  <strong>Memória Póstuma</strong> (e Yidishan, pela{' '}
+                  <strong>Natureza Orgânica</strong>) agora escolhem as perícias
+                  e o poder da Tormenta na criação. Antes, a escolha era
+                  sorteada sem perguntar.
+                </li>
+                <li>
+                  <strong>Correção:</strong> os{' '}
+                  <strong>poderes de Magia</strong> agora exigem apenas lançar
+                  magias, como diz o livro, e não mais a habilidade de classe
+                  Magias. Assim, quem tem magia de raça ou de origem (como o
+                  Qareen com a <strong>Tatuagem Mística</strong>) pode pegar{' '}
+                  <strong>Foco em Magia</strong>,{' '}
+                  <strong>Magia Ampliada</strong>,{' '}
+                  <strong>Magia Discreta</strong>,{' '}
+                  <strong>Magia Ilimitada</strong> e{' '}
+                  <strong>Celebrar Ritual</strong>. Escrever Pergaminho e
+                  Preparar Poção continuam exigindo a habilidade de classe.
+                </li>
+              </ul>
+
               <h3>4.39</h3>
 
               <Typography variant='body1' sx={{ mt: 2 }}>

@@ -4,6 +4,7 @@ import CharacterSheet from '../../../interfaces/CharacterSheet';
 import { SpellPath } from '../../../interfaces/Class';
 import { Spell, spellsCircles } from '../../../interfaces/Spells';
 import { RequirementType } from '../../../interfaces/Poderes';
+import Skill from '../../../interfaces/Skills';
 import { Atributo } from '../../../data/systems/tormenta20/atributos';
 import { dataRegistry } from '../../../data/registry';
 import { SupplementId } from '../../../types/supplement.types';
@@ -208,6 +209,37 @@ describe('requisito LANCAR_MAGIAS nos dados', () => {
       (power) => (power.requirements ?? []).flat().length === 0
     );
     expect(open.map((p) => p.name)).toEqual([]);
+  });
+
+  it('só os poderes de fabricação exigem a habilidade de classe Magias', () => {
+    // "Todos os poderes deste grupo possuem como pré-requisito lançar
+    // magias" (JdA): magia de raça (Tatuagem Mística) também vale. Escrever
+    // Pergaminho e Preparar Poção pedem explicitamente a habilidade de classe.
+    const byClassAbility = powers.MAGIA.filter((power) =>
+      (power.requirements ?? []).some((group) =>
+        group.some(
+          (rule) =>
+            rule.type === RequirementType.HABILIDADE && rule.name === 'Magias'
+        )
+      )
+    );
+    expect(byClassAbility.map((p) => p.name).sort()).toEqual([
+      'Escrever Pergaminho',
+      'Preparar Poção',
+    ]);
+  });
+
+  it('qareen com a magia da Tatuagem Mística pode pegar Foco em Magia', () => {
+    const foco = find('Foco em Magia');
+    expect(isPowerAvailable(sheetWith({}), foco)).toBe(false);
+    expect(isPowerAvailable(sheetWith({ spells: [ARCANE] }), foco)).toBe(true);
+  });
+
+  it('qareen com Tatuagem Mística e Ofício não fabrica pergaminho nem poção', () => {
+    const qareen = sheetWith({ spells: [ARCANE] });
+    qareen.skills = [Skill.OFICIO_ESCRIBA, Skill.OFICIO_ALQUIMIA];
+    expect(isPowerAvailable(qareen, find('Escrever Pergaminho'))).toBe(false);
+    expect(isPowerAvailable(qareen, find('Preparar Poção'))).toBe(false);
   });
 
   it('Barreira Mística exige lançar magias; Magia Suspensa, 2º círculo', () => {

@@ -35,7 +35,10 @@ import {
 } from '@/data/systems/tormenta20/ameacas-de-arton/races/moreau-heritages';
 import { Atributo } from '@/data/systems/tormenta20/atributos';
 import { getEffectiveAttributes } from '@/functions/effectiveAttributes';
-import { isHeavyArmor } from '@/data/systems/tormenta20/equipamentos';
+import {
+  capDefenseAttribute,
+  defenseAttributeCap,
+} from '@/data/systems/tormenta20/equipamentos';
 import {
   recalculateSheet,
   calculateBonusValue,
@@ -48,6 +51,11 @@ import {
 import { buildUsurparCastCheck } from '@/functions/spells/usurpar';
 import { getSpellDCBonus } from '@/functions/spells/spellDC';
 import { getPoderCapturadoDefinition } from '@/functions/powers/poderCapturadoEffects';
+import {
+  hasEditableRaceChoice,
+  RACE_CHOICE_ABILITIES,
+  RaceChoiceAbility,
+} from '@/functions/powers/raceChoiceEdits';
 import {
   getManeuverBonus,
   getManeuverWeaponOptions,
@@ -88,6 +96,7 @@ import {
 } from '@/premium/components/Conditions';
 import { DistinctionEditDrawer } from '@/premium/components/Distinctions';
 import { PartnerSheetPanel } from '@/premium/components/Partners';
+import { useBuildFromSheetAction } from '@/premium/components/BuildEditorV2/newBuild/useBuildFromSheetAction';
 import { ParodySpellPickerDialog } from '@/premium/components/ParodySpellPicker';
 import { getConditionLabelStyle } from '@/premium/functions/conditionHighlights';
 import type { ActiveCondition } from '@/premium/interfaces/ActiveCondition';
@@ -174,6 +183,7 @@ import {
 } from '@/functions/spells/modifiers';
 import PowerSpellChoiceAction from './PowerSpellChoiceAction';
 import PoderCapturadoEditDrawer from './EditDrawers/PoderCapturadoEditDrawer';
+import RaceChoiceEditDialog from './EditDrawers/RaceChoiceEditDialog';
 import PoderCapturadoAction from './PoderCapturadoAction';
 import LevelUpWizardModal from '../LevelUpWizard/LevelUpWizardModal';
 import CharacterSheet, {
@@ -325,15 +335,31 @@ interface ResultProps {
    * que modo estão e cuja largura medida enganaria.
    */
   forceSurface?: 'desktop' | 'mobile';
+  /**
+   * Mostra "Criar build a partir desta ficha" (Builds v2, premium). Só a
+   * ficha do próprio usuário na tela inicial e na página da ficha: não na
+   * mesa, no Owlbear nem na ficha de teste de homebrew.
+   */
+  allowBuildFromSheet?: boolean;
 }
 
 /** Mesmo corte de sempre (768px), só que consultado ao vivo. */
 const MOBILE_MEDIA_QUERY = '(max-width:768px)';
 
 const Result: React.FC<ResultProps> = (props) => {
-  const { sheet, isDarkMode, onSheetUpdate, layoutOverride, forceSurface } =
-    props;
+  const {
+    sheet,
+    isDarkMode,
+    onSheetUpdate,
+    layoutOverride,
+    forceSurface,
+    allowBuildFromSheet,
+  } = props;
   const [currentSheet, setCurrentSheet] = useState(sheet);
+  const buildFromSheet = useBuildFromSheetAction(
+    currentSheet,
+    !!allowBuildFromSheet
+  );
   const [sheetInfoDrawerOpen, setSheetInfoDrawerOpen] = useState(false);
   const [attributeModifiersDrawerOpen, setAttributeModifiersDrawerOpen] =
     useState(false);
@@ -367,6 +393,8 @@ const Result: React.FC<ResultProps> = (props) => {
   const [parodyDialogOpen, setParodyDialogOpen] = useState(false);
   const [poderCapturadoDrawerOpen, setPoderCapturadoDrawerOpen] =
     useState(false);
+  const [raceChoiceAbility, setRaceChoiceAbility] =
+    useState<RaceChoiceAbility | null>(null);
   const [spellEffectDef, setSpellEffectDef] =
     useState<ActivePowerDefinition | null>(null);
   // Efeitos das opções de lançamento (Barreira Mística), oferecidos em fila
@@ -452,6 +480,20 @@ const Result: React.FC<ResultProps> = (props) => {
       if (onSheetUpdate) onSheetUpdate(updatedSheet);
     },
     [onSheetUpdate]
+  );
+
+  // Escolha de Versátil/Deformidade refeita: recalcula com a ficha anterior
+  // como original, para o recálculo reverter os efeitos do poder que saiu.
+  const handleRaceChoiceSave = useCallback(
+    (sheetWithNewChoice: CharacterSheet) => {
+      const updatedSheet = recalculateSheet(sheetWithNewChoice, currentSheet);
+      if (updatedSheet.bag && !updatedSheet.bag.getEquipments) {
+        updatedSheet.bag = Bag.fromStored(updatedSheet.bag);
+      }
+      setCurrentSheet(updatedSheet);
+      if (onSheetUpdate) onSheetUpdate(updatedSheet);
+    },
+    [currentSheet, onSheetUpdate]
   );
 
   const handleActiveEffectActivate = useCallback(
@@ -2162,18 +2204,21 @@ const Result: React.FC<ResultProps> = (props) => {
       }
     });
 
-    // Heavy armor is determined by the worn armor only.
-    const hasHeavyArmor = activeArmor ? isHeavyArmor(activeArmor) : false;
+    // Armadura vestida: pesada zera o atributo, pesada de mitral limita a 2.
+    const attributeCap = defenseAttributeCap(activeArmor);
 
     // Attribute modifier
     const useAttr = currentSheet.useDefenseAttribute ?? true;
-    if (useAttr && !hasHeavyArmor) {
+    if (useAttr && attributeCap > 0) {
       const defaultAttr = usesCharismaForDefense(currentSheet)
         ? Atributo.CARISMA
         : Atributo.DESTREZA;
       const attrToUse = currentSheet.customDefenseAttribute || defaultAttr;
       // Efetivo, para o detalhamento casar com a Defesa que o motor calculou.
-      const attrValue = atributosEfetivos[attrToUse]?.value || 0;
+      const attrValue = capDefenseAttribute(
+        atributosEfetivos[attrToUse]?.value || 0,
+        attributeCap
+      );
       if (attrValue !== 0) {
         const attrName = attrToUse.substring(0, 3).toUpperCase();
         components.push(`${attrValue} (${attrName})`);
@@ -2495,6 +2540,7 @@ const Result: React.FC<ResultProps> = (props) => {
             ]
           : []),
         ...heroisArtonExtras,
+        ...(buildFromSheet.action ? [buildFromSheet.action] : []),
       ],
       body: (
         <>
@@ -3158,6 +3204,28 @@ const Result: React.FC<ResultProps> = (props) => {
                       <SearchIcon fontSize='small' color='primary' />
                     </IconButton>
                   </Tooltip>
+                ),
+                ...Object.fromEntries(
+                  RACE_CHOICE_ABILITIES.filter(
+                    (ability) =>
+                      !!onSheetUpdate &&
+                      hasEditableRaceChoice(currentSheet, ability)
+                  ).map((ability) => [
+                    ability,
+                    <Tooltip key={ability} title='Alterar escolhas' arrow>
+                      {/* `span`: no desktop a linha do poder é um
+                          AccordionSummary (<button>); botão dentro de botão
+                          é HTML inválido. */}
+                      <IconButton
+                        component='span'
+                        size='small'
+                        aria-label={`Alterar escolhas de ${ability}`}
+                        onClick={() => setRaceChoiceAbility(ability)}
+                      >
+                        <EditIcon fontSize='small' color='primary' />
+                      </IconButton>
+                    </Tooltip>,
+                  ])
                 ),
                 'Poder Capturado': (
                   <PoderCapturadoAction
@@ -3850,6 +3918,15 @@ const Result: React.FC<ResultProps> = (props) => {
           )}
 
           {onSheetUpdate && (
+            <RaceChoiceEditDialog
+              ability={raceChoiceAbility}
+              sheet={currentSheet}
+              onClose={() => setRaceChoiceAbility(null)}
+              onSave={handleRaceChoiceSave}
+            />
+          )}
+
+          {onSheetUpdate && (
             <PoderCapturadoEditDrawer
               open={poderCapturadoDrawerOpen}
               onClose={() => setPoderCapturadoDrawerOpen(false)}
@@ -3909,6 +3986,7 @@ const Result: React.FC<ResultProps> = (props) => {
             sheet={currentSheet}
             onConfirm={handleRest}
           />
+          {buildFromSheet.dialog}
           <NotesDialog
             open={notesOpen}
             onClose={() => setNotesOpen(false)}
