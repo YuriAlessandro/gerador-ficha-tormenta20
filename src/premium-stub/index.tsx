@@ -69,6 +69,7 @@ export const SheetLayoutSharePage = NullComponent;
 export const SpellPackEditorPage = NullComponent;
 export const ThreadPage = NullComponent;
 export const VariantClassEditorPage = NullComponent;
+export const YearReviewPage = NullComponent;
 export const buildPreviewSnapshot = noop;
 export const getFeatureFlags = async () => ALL_FEATURES_DISABLED;
 export const useHomebrews = () => ({

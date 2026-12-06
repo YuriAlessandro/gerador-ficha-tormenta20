@@ -102,6 +102,7 @@ import {
   CosmeticsNudgeDialog,
   getFeatureFlags,
   MapaDeArtonPage,
+  YearReviewPage,
 } from './premium';
 import { Dice3DProvider } from './contexts/Dice3DContext';
 import { safeTop } from './theme/safeArea';
@@ -734,6 +735,9 @@ function ThemedApp(): JSX.Element {
                                         </Route>
                                         <Route path='/threat/:id'>
                                           <ThreatViewWrapper />
+                                        </Route>
+                                        <Route path='/retrospectiva/:year?'>
+                                          <YearReviewPage />
                                         </Route>
                                         <Route path='/perfil/:username'>
                                           <ProfilePage />

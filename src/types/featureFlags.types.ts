@@ -29,6 +29,7 @@ export interface FeatureFlags {
   itemShops: FeatureFlag;
   buildsV2: FeatureFlag;
   tableLoot: FeatureFlag;
+  yearReview: FeatureFlag;
 }
 
 export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
@@ -103,4 +104,8 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   // entrega nas fichas. `supporterOnly` trava quem LANÇA (o mestre); o lado
   // do jogador olha só `isEnabled`. Default desligado até o rollout.
   tableLoot: { enabled: false, supporterOnly: true },
+  // Retrospectiva do ano ("Wrapped"). Admins veem SEMPRE (a própria e, pelo
+  // perfil, a de qualquer usuário). Ligada = liberada para todos: cada um vê
+  // a própria e o banner aparece na home. `supporterOnly` ignorado.
+  yearReview: { enabled: false, supporterOnly: false },
 };
