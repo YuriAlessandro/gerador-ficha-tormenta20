@@ -1,6 +1,6 @@
 {
   "name": "gerador-ficha-tormenta20",
-  "version": "4.40.0",
+  "version": "4.40.1",
   "private": true,
   "dependencies": {
     "@3d-dice/dice-box": "^1.1.4",
@@ -26,12 +26,14 @@
     "axios": "^1.12.2",
     "date-fns": "^4.1.0",
     "firebase": "^12.3.0",
+    "html-to-image": "^1.11.13",
     "leaflet": "^1.9.4",
     "lodash": "^4.17.21",
     "notistack": "^3.0.1",
     "pdf-lib": "^1.17.1",
     "pdfform.js": "^1.0.14",
     "prop-types": "^15.7.2",
+    "qrcode-generator": "^1.5.2",
     "react": "^17.0.1",
     "react-beautiful-dnd": "^13.1.1",
     "react-cookie": "^4.0.3",

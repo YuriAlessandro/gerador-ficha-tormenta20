@@ -45,6 +45,7 @@ import DarkModeIcon from '@mui/icons-material/DarkMode';
 import LightModeIcon from '@mui/icons-material/LightMode';
 import CheckIcon from '@mui/icons-material/Check';
 import LockIcon from '@mui/icons-material/Lock';
+import YearReviewProfileButton from '@/premium/components/YearReview/YearReviewProfileButton';
 import SupporterBadge from '../Premium/SupporterBadge';
 import ProfileLevelChip from '../Premium/ProfileLevelChip';
 import {
@@ -623,6 +624,11 @@ const ProfilePage: React.FC = () => {
             </Box>
 
             <BadgeShowcase badges={profile.badges} roles={profile.roles} />
+
+            <YearReviewProfileButton
+              username={profile.username}
+              isOwnProfile={isOwnProfile}
+            />
 
             {isOwnProfile && isAuthenticated && currentUser?.email && (
               <Typography

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Stack, useTheme } from '@mui/material';
 import BlackFridayBanner from '@/premium/components/BlackFriday/BlackFridayBanner';
+import YearReviewHomeBanner from '@/premium/components/YearReview/YearReviewHomeBanner';
 import { useAuth } from '../../hooks/useAuth';
 import { useFeatureAccess } from '../../hooks/useFeatureAccess';
 import { SEO, getPageSEO } from '../SEO';
@@ -95,6 +96,10 @@ const LandingPageV2: React.FC = () => {
           {/* Campanha com data: ocupa a largura do bloco abaixo e some
               sozinha fora do período */}
           <BlackFridayBanner />
+
+          {/* Retrospectiva do ano: aparece quando liberada no admin (antes
+              disso, só admins veem, como prévia) */}
+          <YearReviewHomeBanner />
 
           {/* Two-column layout: main content (with hero on top) + tools sidebar */}
           <Box
