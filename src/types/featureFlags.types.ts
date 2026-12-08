@@ -24,6 +24,7 @@ export interface FeatureFlags {
   sheetLayouts: FeatureFlag;
   limitBoost: FeatureFlag;
   challenges: FeatureFlag;
+  complexHazards: FeatureFlag;
   guidedTours: FeatureFlag;
   gmCompendium: FeatureFlag;
   itemShops: FeatureFlag;
@@ -81,6 +82,10 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   // respondem os pedidos — por isso o lado do jogador olha só `isEnabled`.
   // Default desligado até o rollout.
   challenges: { enabled: false, supporterOnly: true },
+  // Perigos complexos (fase 2 dos desafios): o mestre monta trilhas, relógio,
+  // efeitos de rodada e ações. Fica por cima de `challenges` (as duas precisam
+  // estar ligadas). Default desligado até o rollout.
+  complexHazards: { enabled: false, supporterOnly: true },
   // Tours guiados (onboarding in-app). Só kill switch: são gratuitos para todo
   // mundo, então `supporterOnly` fica FALSE (o `useFeatureAccess` é binário).
   // Default desligado até o rollout.
