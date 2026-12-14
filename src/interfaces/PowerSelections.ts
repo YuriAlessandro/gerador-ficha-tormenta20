@@ -122,6 +122,7 @@ export interface PowerSelectionRequirement {
     // escolhidas restringem o pool (ver `resolveActionSchools`).
     schoolsFromClass?: string;
     maxCircle?: number; // For learnAnySpellFromHighestCircle: teto de círculo
+    includeCrossTradition?: boolean; // For learnAnySpellFromHighestCircle: ver a ação
     optionKey?: string; // For chooseFromOptions: the option key identifier
     // For chooseFromOptions com `appendChosenSpellSchoolTo`: família da classe
     // cujas escolas já possuídas saem da lista.

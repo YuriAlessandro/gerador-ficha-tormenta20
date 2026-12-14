@@ -2,7 +2,15 @@ import type CharacterSheet from '../../interfaces/CharacterSheet';
 import type { SpellPath } from '../../interfaces/Class';
 import type { Spell } from '../../interfaces/Spells';
 import type { Atributo } from '../../data/systems/tormenta20/atributos';
-import { getClassLevelsMap, getClassSpellPath } from '../multiclass';
+import {
+  ClassSpellPath,
+  getClassLevelsMap,
+  getClassSpellPath,
+} from '../multiclass';
+import {
+  getPrimaryKeyAttribute,
+  resolvePathKeyAttribute,
+} from './keyAttribute';
 import { getSpellTradition } from './spellTradition';
 
 interface CasterClass {
@@ -17,6 +25,17 @@ const COVERS: Record<SpellPath['spellType'], string[]> = {
   Both: ['arcane', 'divine'],
 };
 
+function keyAttributeOf(
+  sheet: CharacterSheet,
+  className: string,
+  resolved: ClassSpellPath
+): Atributo | undefined {
+  if (resolved.subtypeGuessed) return undefined;
+  return className === sheet.classe.name
+    ? getPrimaryKeyAttribute(sheet)
+    : resolvePathKeyAttribute(sheet, resolved.spellPath);
+}
+
 function getCasterClasses(sheet: CharacterSheet): CasterClass[] {
   const result: CasterClass[] = [];
   // Ficha parcial (testes, efeitos ativos fora da ficha) não tem classe.
@@ -28,9 +47,7 @@ function getCasterClasses(sheet: CharacterSheet): CasterClass[] {
         level,
         spellType: resolved.spellPath.spellType,
         // Subtipo chutado não diz se é Inteligência ou Carisma.
-        keyAttribute: resolved.subtypeGuessed
-          ? undefined
-          : resolved.spellPath.keyAttribute,
+        keyAttribute: keyAttributeOf(sheet, className, resolved),
       });
     }
   });
