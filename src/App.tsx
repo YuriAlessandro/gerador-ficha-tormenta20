@@ -8,10 +8,17 @@ import {
 } from 'react-router-dom';
 import { useDispatch, Provider } from 'react-redux';
 
-import { Box, CircularProgress, Stack, Typography } from '@mui/material';
+import {
+  Box,
+  CircularProgress,
+  IconButton,
+  Stack,
+  Typography,
+} from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
 import { ThemeProvider } from '@mui/material/styles';
 
-import { SnackbarProvider } from 'notistack';
+import { SnackbarKey, SnackbarProvider, closeSnackbar } from 'notistack';
 
 import { PersistGate } from 'redux-persist/integration/react';
 import { AttackResult, CharacterAttack } from 't20-sheet-builder';
@@ -295,6 +302,17 @@ function AuthLoadingWrapper({ children }: { children: React.ReactNode }) {
 }
 
 // Inner app component that uses the preferences hook
+const renderSnackbarCloseAction = (key: SnackbarKey) => (
+  <IconButton
+    size='small'
+    color='inherit'
+    aria-label='Fechar'
+    onClick={() => closeSnackbar(key)}
+  >
+    <CloseIcon fontSize='small' />
+  </IconButton>
+);
+
 function ThemedApp(): JSX.Element {
   const history = useHistory();
   const location = useLocation();
@@ -382,8 +400,13 @@ function ThemedApp(): JSX.Element {
         {/* Natal Fichas de Nimb (dezembro). Fora das superfícies sem chrome:
             mesa virtual, tela do jogador, Owlbear e mapa. */}
         {!hideChrome && <SnowEffect />}
+        {/* Todo toast some sozinho (5s) e tem um X para fechar na hora. Quem
+            precisa ficar até ser fechado passa `persist: true` (as rolagens
+            do SheetBuilder); quem passa `action` própria (desfazer, aplicar)
+            substitui o X. */}
         <SnackbarProvider
-          autoHideDuration={null}
+          autoHideDuration={5000}
+          action={renderSnackbarCloseAction}
           anchorOrigin={{
             vertical: 'bottom',
             horizontal: 'right',
