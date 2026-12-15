@@ -45,6 +45,7 @@ const SheetPreviewAtacks = () => {
     audio.play();
     enqueueSnackbar(`${attackName}`, {
       variant: 'attackRoll',
+      persist: true,
       attackResult,
       attack,
     });

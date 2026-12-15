@@ -1,8 +1,9 @@
 import { SnackbarOrigin } from 'notistack';
 
 /**
- * O SnackbarProvider global nunca esconde (`autoHideDuration: null`) e ancora
- * à direita, onde fica o botão flutuante do grimório.
+ * Duração do grimório (4s, um pouco menor que os 5s padrão do SnackbarProvider
+ * global) e âncora à esquerda: o provider ancora à direita, onde fica o botão
+ * flutuante do grimório.
  *
  * Sem `variant` de propósito: o App estende os tipos do notistack com variantes
  * de rolagem, então cada chamada precisa dizer o seu `variant` explicitamente.
