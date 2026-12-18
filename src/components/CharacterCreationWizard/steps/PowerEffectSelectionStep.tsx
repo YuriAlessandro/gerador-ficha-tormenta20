@@ -136,8 +136,8 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
   attributeModifiers,
   targetPlateau,
 }) => {
-  // Search query state for each requirement (keyed by requirement index)
-  const [searchQueries, setSearchQueries] = useState<Record<number, string>>(
+  // Search query state for each requirement (keyed by power + requirement)
+  const [searchQueries, setSearchQueries] = useState<Record<string, string>>(
     {}
   );
 
@@ -160,10 +160,10 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
   >(null);
 
   // Helper to update search query for a specific requirement
-  const updateSearchQuery = (requirementIndex: number, query: string) => {
+  const updateSearchQuery = (searchKey: string, query: string) => {
     setSearchQueries((prev) => ({
       ...prev,
-      [requirementIndex]: query,
+      [searchKey]: query,
     }));
   };
 
@@ -742,14 +742,17 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
       allAvailableOptions.length
     );
 
-    // Get search query for this requirement
-    const searchQuery = searchQueries[requirementIndex] || '';
+    // Determine if we should show search (>15 options)
+    const shouldShowSearch = allAvailableOptions.length > 15;
+
+    // A busca é de UM requisito de UM poder. Só o índice não basta: todo card
+    // tem um requisito de índice 0, e a busca de um filtrava as opções dos
+    // outros. Sem o campo na tela, nenhuma busca vale (não haveria como limpar).
+    const searchKey = `${powerName}|${type}|${requirementIndex}`;
+    const searchQuery = shouldShowSearch ? searchQueries[searchKey] || '' : '';
 
     // Filter options if search query exists
     const availableOptions = filterOptions(allAvailableOptions, searchQuery);
-
-    // Determine if we should show search (>15 options)
-    const shouldShowSearch = allAvailableOptions.length > 15;
 
     const isSingleSelection = effectivePick === 1;
     const currentCount = getSelectionCount(powerName, type);
@@ -1047,8 +1050,8 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
               const selectedSpells =
                 powerSelections.optionSpells?.[o.name] || [];
               const max = action.pick;
-              const searchKey = `optspell-${powerName}-${o.name}`;
-              const query = searchQueries[searchKey as unknown as number] || '';
+              const spellSearchKey = `optspell-${powerName}-${o.name}`;
+              const query = searchQueries[spellSearchKey] || '';
               const displayed = filterOptions(pool, query);
               const toggle = (spell: Spell, checked: boolean) => {
                 const cur = powerSelections.optionSpells?.[o.name] || [];
@@ -1100,7 +1103,7 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
                       onChange={(e) =>
                         setSearchQueries((prev) => ({
                           ...prev,
-                          [searchKey]: e.target.value,
+                          [spellSearchKey]: e.target.value,
                         }))
                       }
                       sx={{ my: 1 }}
@@ -1187,8 +1190,8 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
               const selectedPowers =
                 powerSelections.optionPowers?.[o.name] || [];
               const max = action.pick;
-              const searchKey = `optpower-${powerName}-${o.name}`;
-              const query = searchQueries[searchKey as unknown as number] || '';
+              const powerSearchKey = `optpower-${powerName}-${o.name}`;
+              const query = searchQueries[powerSearchKey] || '';
               const displayed = filterOptions(pool, query) as GeneralPower[];
               const toggle = (power: GeneralPower, checked: boolean) => {
                 const cur = powerSelections.optionPowers?.[o.name] || [];
@@ -1240,7 +1243,7 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
                       onChange={(e) =>
                         setSearchQueries((prev) => ({
                           ...prev,
-                          [searchKey]: e.target.value,
+                          [powerSearchKey]: e.target.value,
                         }))
                       }
                       sx={{ my: 1 }}
@@ -1846,7 +1849,6 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
                 powerName,
                 nestedRequirement,
                 // Índice próprio para não colidir com o do requisito de fora
-                // (a busca por texto é indexada por ele)
                 requirementIndex * 1000 + index
               )}
             </Box>
@@ -1919,8 +1921,7 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
             {renderRequirement(
               entry.selectionKey,
               entry.requirement,
-              // Índice próprio para não colidir com o do requisito de fora
-              // (`searchQueries` é indexado por ele).
+              // Índice próprio para não colidir com o do requisito de fora.
               requirementIndex * 1000 + index,
               depth + 1
             )}
@@ -2038,9 +2039,7 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
                 size='small'
                 placeholder='Buscar por nome ou descrição...'
                 value={searchQuery}
-                onChange={(e) =>
-                  updateSearchQuery(requirementIndex, e.target.value)
-                }
+                onChange={(e) => updateSearchQuery(searchKey, e.target.value)}
                 sx={{ mb: 2 }}
                 slotProps={{
                   input: {
@@ -2222,9 +2221,7 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
               size='small'
               placeholder='Buscar por nome ou descrição...'
               value={searchQuery}
-              onChange={(e) =>
-                updateSearchQuery(requirementIndex, e.target.value)
-              }
+              onChange={(e) => updateSearchQuery(searchKey, e.target.value)}
               sx={{ mt: 1, mb: 2 }}
               slotProps={{
                 input: {
