@@ -276,19 +276,25 @@ const updateSheetInHistoric = (updatedSheet: CharacterSheet) => {
 
   try {
     ls.setItem('fdnHistoric', JSON.stringify(historic));
+    return true;
   } catch (error) {
     if (error instanceof Error && error.name === 'QuotaExceededError') {
       while (historic.length > 1) {
-        historic.shift();
+        const oldestOtherIndex = historic.findIndex(
+          (entry) => entry.id !== updatedSheet.id
+        );
+        if (oldestOtherIndex === -1) break;
+        historic.splice(oldestOtherIndex, 1);
         try {
           ls.setItem('fdnHistoric', JSON.stringify(historic));
-          return;
+          return true;
         } catch {
           // Continue removing oldest entries
         }
       }
     }
   }
+  return false;
 };
 
 // Versão serializável da ficha para a nuvem (sem os métodos da classe Bag).
@@ -980,17 +986,18 @@ const MainScreen: React.FC<MainScreenProps> = ({ isDarkMode }) => {
       restoreSpellPath(updatedSheet, CLASSES);
 
       setRandomSheet(updatedSheet);
-      updateSheetInHistoric(updatedSheet);
+      const savedLocally = updateSheetInHistoric(updatedSheet);
 
       // If this is a cloud sheet, update it in the database
       if (cloudSheetId) {
-        updateSheetActionRef
+        return updateSheetActionRef
           .current(cloudSheetId, {
             name: updatedSheet.nome,
             sheetData: toCloudSheetData(updatedSheet),
             image: updatedSheet.imageUrl,
           })
           .unwrap()
+          .then(() => true)
           .catch((err: unknown) => {
             if (isSheetIntegrityError(err)) {
               showAlert(
@@ -1000,8 +1007,10 @@ const MainScreen: React.FC<MainScreenProps> = ({ isDarkMode }) => {
             }
             // Outros erros seguem o comportamento anterior (registrados no
             // slice de sheets, sem alerta bloqueante).
+            return false;
           });
       }
+      return Promise.resolve(savedLocally);
     },
     [cloudSheetId, showAlert]
   );

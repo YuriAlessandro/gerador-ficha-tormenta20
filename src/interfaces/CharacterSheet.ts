@@ -953,6 +953,13 @@ export interface EnabledManeuver {
   weaponId?: string;
 }
 
+export interface CharacterNarrative {
+  backstory?: string;
+  personality?: string;
+  homeland?: string;
+  appearance?: string;
+}
+
 export default interface CharacterSheet {
   id: string;
   nome: string;
@@ -1221,6 +1228,7 @@ export default interface CharacterSheet {
    * tempo e alternar entre eles nunca apaga nada.
    */
   notes?: string;
+  narrative?: CharacterNarrative;
   journal?: PlayerJournal; // Diário do Jogador (canvas de blocos)
   /**
    * O que a ficha usa para anotar: o Diário completo ou o texto simples em

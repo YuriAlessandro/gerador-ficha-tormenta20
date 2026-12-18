@@ -269,6 +269,28 @@ describe('fillSheetPdf', () => {
     expect(doc.getPageCount()).toBeGreaterThan(3);
   });
 
+  it('pagina a história do personagem e preserva a origem da ficha', async () => {
+    const sheet = makeSheet();
+    sheet.narrative = {
+      backstory: 'Aprendeu magia com sua família adotiva.\n'.repeat(100),
+      personality: 'Curioso e observador.',
+      homeland: 'Thornwell',
+      appearance: 'Sobretudo azul e dourado.',
+    };
+
+    const { doc, form } = await renderPdf(sheet);
+    expect(doc.getPageCount()).toBeGreaterThan(4);
+    expect(getText(form, 'Origem')).toBe('Acólito');
+  });
+
+  it('ignora campos narrativos preenchidos somente com espaços', async () => {
+    const sheet = makeSheet();
+    sheet.narrative = { backstory: ' \n ' };
+
+    const { doc } = await renderPdf(sheet);
+    expect(doc.getPageCount()).toBe(3);
+  });
+
   it('não perde inventário grande no corte de 2000 caracteres', async () => {
     const sheet = makeSheet();
     const catalogItem = sheet.bag.equipments['Item Geral'][0];
