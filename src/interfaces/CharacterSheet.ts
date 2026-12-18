@@ -136,6 +136,10 @@ export type SheetActionStep =
       // Teto de círculo, para regras que fixam o círculo ("uma magia de 1º
       // círculo") em vez de acompanhar o mais alto que o personagem lança.
       maxCircle?: number;
+      // Soma as magias da tradição oposta que a classe deixa aprender como se
+      // fossem dela (Linhagem Abençoada, Necromante, Teurgista Místico). Ver
+      // `getPowerLearnableSpells`.
+      includeCrossTradition?: boolean;
     }
   | {
       type: 'getGeneralPower';
@@ -1251,6 +1255,11 @@ export default interface CharacterSheet {
   optionalRules?: SheetOptionalRules; // Demais regras opcionais de Heróis de Arton em uso nesta ficha
   age?: SheetAge; // Idades Variadas (Heróis de Arton) — faixa etária + complicações de idade
   overrideKeyAttribute?: Atributo; // Atributo-chave manual para CD de magias (quando classe não tem spellPath)
+  /**
+   * O atributo-chave de `classe.spellPath` foi escolhido à mão na aba de magias
+   * e vence a Magia Instintiva (ver `spells/keyAttribute.ts`).
+   */
+  manualKeyAttribute?: boolean;
   /**
    * Linhagem Rubra: atributo que perde os pontos dos poderes da Tormenta no
    * lugar de Carisma ("pode perder outro atributo em vez de Carisma").

@@ -43,13 +43,12 @@ import {
   isPowerAvailable,
 } from '../powers';
 import { getClassFamilyName, isSameClassFamily } from '../general';
-import { getHighestSpellCircle } from '../multiclass';
 import { getActiveWaivers } from './prerequisiteWaivers';
 import {
   findSchoolTargetByFamily,
-  resolveActionSchools,
   spellSchoolFromLabel,
 } from '../spells/spellSchoolEditing';
+import { getPowerLearnableSpells } from '../spells/powerLearnableSpells';
 import { getIntelligenceSkillsPick } from './intelligenceIncreaseSkills';
 import { isSuperiorItemComplete } from '../superiorItemGrant';
 import { evaluateBonusCondition } from '../bonusConditions';
@@ -310,6 +309,7 @@ export function getPowerSelectionRequirements(
             allowedType: action.allowedType,
             schools: action.schools,
             schoolsFromClass: action.schoolsFromClass,
+            includeCrossTradition: action.includeCrossTradition,
             maxCircle: action.maxCircle,
           },
         });
@@ -990,69 +990,14 @@ export function getFilteredAvailableOptions(
     }
 
     case 'learnAnySpellFromHighestCircle': {
-      // Dynamically determine available spells from ANY circle up to the highest available
-      const allowedType = requirement.metadata?.allowedType || 'Both';
-      const highestCircle = Math.min(
-        getHighestSpellCircle(sheet, allowedType) || 1,
-        requirement.metadata?.maxCircle ?? Infinity
-      );
-
-      const allAvailableSpells: Spell[] = [];
-
-      // Get spells from all circles from 1 up to the highest available
-      // Using registry to include supplement spells
-      for (let circle = 1; circle <= highestCircle; circle += 1) {
-        if (allowedType === 'Arcane') {
-          // Use registry for supplement support
-          allAvailableSpells.push(
-            ...dataRegistry.getArcaneSpellsByCircleAndSupplements(
-              circle,
-              supplements
-            )
-          );
-        } else if (allowedType === 'Divine') {
-          // Use registry for supplement support
-          allAvailableSpells.push(
-            ...dataRegistry.getDivineSpellsByCircleAndSupplements(
-              circle,
-              supplements
-            )
-          );
-        } else {
-          // Both - combine arcane and divine for this circle using registry
-          allAvailableSpells.push(
-            ...dataRegistry.getArcaneSpellsByCircleAndSupplements(
-              circle,
-              supplements
-            )
-          );
-          allAvailableSpells.push(
-            ...dataRegistry.getDivineSpellsByCircleAndSupplements(
-              circle,
-              supplements
-            )
-          );
-        }
-      }
-
-      // Remove duplicates from allAvailableSpells (same spell might exist in both arcane and divine)
-      const uniqueSpells = allAvailableSpells.filter(
-        (spell, index, array) =>
-          array.findIndex((s) => s.nome === spell.nome) === index
-      );
-
-      // Filter by schools if specified (fixas e/ou as escolhidas da classe)
-      const allowedSchools = resolveActionSchools(
+      const availableSpells = getPowerLearnableSpells(
         sheet,
-        requirement.metadata?.schools,
-        requirement.metadata?.schoolsFromClass
+        {
+          ...requirement.metadata,
+          allowedType: requirement.metadata?.allowedType ?? 'Both',
+        },
+        supplements
       );
-      let availableSpells = uniqueSpells;
-      if (allowedSchools.length > 0) {
-        availableSpells = uniqueSpells.filter((spell) =>
-          allowedSchools.includes(spell.school)
-        );
-      }
 
       // Filter out spells already known and sort by name
       return availableSpells

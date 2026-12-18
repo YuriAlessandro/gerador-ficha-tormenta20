@@ -116,6 +116,12 @@ import {
   getNonProficientArmorPenalty,
 } from './proficiencies';
 import { applyAttributeSubstitution } from './powers/attributeSubstitution';
+import { getPowerLearnableSpells } from './spells/powerLearnableSpells';
+import {
+  getPrimaryKeyAttribute,
+  getSheetKeyAttribute,
+  getSpellcastingPmOverride,
+} from './spells/keyAttribute';
 import {
   generateRandomCompanion,
   createCompanion,
@@ -169,7 +175,6 @@ import { getSpellDisplayName } from './spells/spellDisplayName';
 import {
   buildAppendSpellSchoolUpdates,
   findSchoolTargetByFamily,
-  resolveActionSchools,
   spellSchoolFromLabel,
 } from './spells/spellSchoolEditing';
 import {
@@ -283,8 +288,6 @@ import {
   getAttributeIncreasesInSamePlateau,
   getCurrentPlateau,
   getPlateauByLevel,
-  getTradicaoPerdidaPmValue,
-  isClassSpellcastingPmBonus,
   getDeusMenorPmBonus,
   getDeityMaxSpellCircle,
 } from './powers/general';
@@ -1724,9 +1727,7 @@ function applyOptionGrantedSpells(
       subSteps,
       available,
       sourceName,
-      customAttribute ||
-        sheet.classe.spellPath?.keyAttribute ||
-        Atributo.INTELIGENCIA,
+      customAttribute || getPrimaryKeyAttribute(sheet) || Atributo.INTELIGENCIA,
       action.pick
     );
   }
@@ -2598,7 +2599,7 @@ export const applyPower = (
               : sheetAction.action.availableSpells,
             getSourceName(sheetAction.source),
             sheetAction.action.customAttribute ||
-              sheet.classe.spellPath?.keyAttribute ||
+              getPrimaryKeyAttribute(sheet) ||
               Atributo.INTELIGENCIA,
             sheetAction.action.pick
           );
@@ -2615,39 +2616,11 @@ export const applyPower = (
           ],
         });
       } else if (sheetAction.action.type === 'learnAnySpellFromHighestCircle') {
-        const highestCircle = Math.min(
-          getHighestSpellCircle(sheet, sheetAction.action.allowedType) || 1,
-          sheetAction.action.maxCircle ?? Infinity
-        );
-
-        let allSpellsOfCircle: Spell[] = [];
-        for (let circle = 1; circle <= highestCircle; circle += 1) {
-          if (sheetAction.action.allowedType === 'Arcane') {
-            allSpellsOfCircle.push(...getArcaneSpellsOfCircle(circle));
-          } else if (sheetAction.action.allowedType === 'Divine') {
-            allSpellsOfCircle.push(...getSpellsOfCircle(circle));
-          } else {
-            // Both - combina arcanas e divinas
-            allSpellsOfCircle.push(...getArcaneSpellsOfCircle(circle));
-            allSpellsOfCircle.push(...getSpellsOfCircle(circle));
-          }
-        }
-
-        // Remove duplicatas
-        allSpellsOfCircle = allSpellsOfCircle.filter(
-          (spell, index, array) =>
-            array.findIndex((s) => s.nome === spell.nome) === index
-        );
-
-        const allowedSchools = resolveActionSchools(
+        const availableSpells = getPowerLearnableSpells(
           sheet,
-          sheetAction.action.schools,
-          sheetAction.action.schoolsFromClass
+          sheetAction.action,
+          []
         );
-        const availableSpells = allSpellsOfCircle.filter((spell) => {
-          if (allowedSchools.length === 0) return true;
-          return allowedSchools.includes(spell.school);
-        });
 
         let learnedSpells: Spell[];
 
@@ -2670,7 +2643,7 @@ export const applyPower = (
             subSteps,
             availableSpells,
             getSourceName(sheetAction.source),
-            sheet.classe.spellPath?.keyAttribute || Atributo.INTELIGENCIA,
+            getPrimaryKeyAttribute(sheet) || Atributo.INTELIGENCIA,
             sheetAction.action.pick
           );
         }
@@ -5736,19 +5709,8 @@ const calculateBonusValue = (
   }
   if (bonus.type === 'SpecialAttribute') {
     if (bonus.attribute === 'spellKeyAttr') {
-      let attr = sheet.classe.spellPath?.keyAttribute;
-
-      // Multiclass fallback: if primary class has no spellPath, check secondary
-      if (!attr && sheet.multiclassSpellPaths) {
-        const spellPathEntries = Object.values(sheet.multiclassSpellPaths);
-        if (spellPathEntries.length > 0) {
-          attr = spellPathEntries[0].keyAttribute;
-        }
-      }
-
-      return sheet.atributos[
-        attr || sheet.overrideKeyAttribute || Atributo.CARISMA
-      ].value;
+      return sheet.atributos[getSheetKeyAttribute(sheet) || Atributo.CARISMA]
+        .value;
     }
   }
   if (bonus.type === 'CappedAttribute') {
@@ -5812,6 +5774,11 @@ export const applyStatModifiers = (
   // isto uma segunda passada compõe o delta em cima do anterior.
   sheet.atributosTemporarios = undefined;
 
+  // Substituição de atributo em escopo de ficha (Usurpador, "Poder de Clérigo").
+  // Espelho do Step 7.47 de `recalculateSheet`: precisa rodar nos DOIS motores,
+  // antes do filtro de condições, que pode comparar o atributo substituído.
+  applyAttributeSubstitution(sheet);
+
   // Remove bônus cuja condição (opcional) não é satisfeita antes de aplicar
   // qualquer um — gateia todos os consumidores abaixo nesta função.
   sheet.sheetBonuses = sheet.sheetBonuses.filter((bonus) =>
@@ -5844,11 +5811,6 @@ export const applyStatModifiers = (
   // Defesa. Ver `getCarapacaKappaBonuses`.
   sheet.sheetBonuses.push(...getCarapacaKappaBonuses(sheet));
 
-  // Substituição de atributo em escopo de ficha (Usurpador, "Poder de Clérigo").
-  // Espelho do Step 7.47 de `recalculateSheet`: precisa rodar nos DOIS motores,
-  // depois dos bônus coletados e antes do loop que os consome.
-  applyAttributeSubstitution(sheet);
-
   const pvSubSteps: SubStep[] = [];
   const pmSubSteps: SubStep[] = [];
   const defSubSteps: SubStep[] = [];
@@ -5878,13 +5840,9 @@ export const applyStatModifiers = (
         value: `${bonusValue}`,
       });
     } else if (bonus.target.type === 'PM') {
-      // Tradição Perdida: substitui a contribuição do atributo-chave da classe
-      // (habilidade "Magias") no total de PM pelo atributo escolhido no poder
-      // (com cap).
-      const tradicaoPerdidaPm = isClassSpellcastingPmBonus(bonus)
-        ? getTradicaoPerdidaPmValue(sheet)
-        : null;
-      const pmValue = tradicaoPerdidaPm ?? bonusValue;
+      // Tradição Perdida e Magia Instintiva: trocam o atributo da parcela
+      // "Magias" no total de PM.
+      const pmValue = getSpellcastingPmOverride(sheet, bonus) ?? bonusValue;
       sheet.pm += pmValue;
       pmSubSteps.push({
         name: subStepName,
@@ -6039,6 +5997,7 @@ export const applyStatModifiers = (
           return {
             ...skill,
             modAttr: attribute,
+            modAttrFromPower: true,
           };
         }
         return skill;
@@ -8265,11 +8224,9 @@ export function generateEmptySheet(
     if (bonus.target.type === 'PV') {
       pvSubSteps.push({ name: subStepName, value: `${bonusValue}` });
     } else if (bonus.target.type === 'PM') {
-      // Tradição Perdida: mesmo override do total de PM, para o passo-a-passo bater.
-      const tradicaoPerdidaPm = isClassSpellcastingPmBonus(bonus)
-        ? getTradicaoPerdidaPmValue(emptySheet)
-        : null;
-      const pmValue = tradicaoPerdidaPm ?? bonusValue;
+      // Mesmo override do total de PM, para o passo-a-passo bater.
+      const pmValue =
+        getSpellcastingPmOverride(emptySheet, bonus) ?? bonusValue;
       pmSubSteps.push({ name: subStepName, value: `${pmValue}` });
     } else if (bonus.target.type === 'Defense') {
       defSubSteps.push({ name: subStepName, value: `${bonusValue}` });

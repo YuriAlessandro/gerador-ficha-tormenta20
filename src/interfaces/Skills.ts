@@ -251,6 +251,12 @@ export type CompleteSkill = {
   manualOthers?: number;
   manuallyUntrained?: boolean;
   /**
+   * `modAttr` veio de um poder (`ModifySkillAttribute`). O recálculo o devolve
+   * ao padrão antes de reaplicar os poderes, para a perícia não ficar presa no
+   * atributo de um poder que saiu da ficha.
+   */
+  modAttrFromPower?: boolean;
+  /**
    * @deprecated Não é mais lido por `countTormentaPowers`. Existia para a
    * Deformidade do Lefou, que hoje concede um poder da Tormenta de verdade em
    * `generalPowers`. `addOtherBonusToSkill` a carimbava em toda perícia que

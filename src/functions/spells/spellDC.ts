@@ -1,6 +1,7 @@
 import type CharacterSheet from '../../interfaces/CharacterSheet';
 import type { Spell } from '../../interfaces/Spells';
 import { Atributo } from '../../data/systems/tormenta20/atributos';
+import { getPrimaryKeyAttribute } from './keyAttribute';
 import { resolveSpellCast } from './modifiers';
 
 /**
@@ -23,7 +24,7 @@ export function getSpellDCBonus(
 /** Atributo-chave das magias da ficha, como a aba de magias usa. */
 export function getSheetSpellKeyAttribute(sheet: CharacterSheet): Atributo {
   return (
-    sheet.classe?.spellPath?.keyAttribute ??
+    getPrimaryKeyAttribute(sheet) ??
     sheet.overrideKeyAttribute ??
     Atributo.SABEDORIA
   );
