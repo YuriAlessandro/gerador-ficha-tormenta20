@@ -35,7 +35,7 @@ const Changelog: React.FC = () => {
           <h1 style={{ fontFamily: 'Tfont' }}>Changelog</h1>
           <p>
             Segue a lista de mudanças no projeto. Última atualização em
-            30/12/2026 (v4.41).
+            30/12/2026 (v4.40.6).
           </p>
 
           <p>
@@ -74,18 +74,12 @@ const Changelog: React.FC = () => {
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
-              <h3>4.41</h3>
+              <h3>4.40.6</h3>
               <ul>
                 <li>
                   <strong>Melhoria:</strong> os avisos que aparecem no canto da
                   tela agora <strong>somem sozinhos</strong> depois de alguns
                   segundos e têm um <strong>botão de fechar</strong>.
-                </li>
-                <li>
-                  <strong>Remoção:</strong> o Natal acabou no Fichas de Nimb! A{' '}
-                  <strong>neve</strong>, o <strong>gorro de Papai Noel</strong>{' '}
-                  no logo e a opção <strong>Neve de Natal</strong> do menu
-                  lateral foram desativados.
                 </li>
               </ul>
 
