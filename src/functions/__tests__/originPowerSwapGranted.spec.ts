@@ -6,6 +6,7 @@ import {
   buildLevelUpWizardContext,
   isLevelUpStepComplete,
 } from '../wizardRules/levelUpWizardRules';
+import { getSwapGrantedPowers } from '../powers/manualPowerSelection';
 import { createMockCharacterSheet } from '../../__mocks__/characterSheet';
 import CharacterSheet from '../../interfaces/CharacterSheet';
 import { ClassPower } from '../../interfaces/Class';
@@ -18,6 +19,9 @@ import Skill from '../../interfaces/Skills';
 import { Spell } from '../../interfaces/Spells';
 import { dataRegistry } from '../../data/registry';
 import atlasOriginPowers from '../../data/systems/tormenta20/atlas-de-arton/powers/originPowers';
+import combatPowers from '../../data/systems/tormenta20/powers/combatPowers';
+import Proficiencias from '../../data/systems/tormenta20/proficiencias';
+import { Atributo } from '../../data/systems/tormenta20/atributos';
 import { SupplementId } from '../../types/supplement.types';
 
 const { COSMOPOLITA } = atlasOriginPowers;
@@ -171,5 +175,111 @@ describe('troca do Cosmopolita por poder que pede escolhas', () => {
     expect(complete(swapTo(classPower(ARCANISTA, 'Envolto em Mistério')))).toBe(
       true
     );
+  });
+
+  it('duas cópias pegas no mesmo nível: sair da troca não mexe na do jogador', () => {
+    const { PROFICIENCIA } = combatPowers;
+    const both = levelUp(
+      makeSheet(),
+      {
+        [COSMOPOLITA.name]: {
+          chosenOption: ['Poder geral'],
+          powers: [PROFICIENCIA],
+        },
+        [PROFICIENCIA.name]: { proficiencies: [Proficiencias.PESADAS] },
+      },
+      {
+        powerChoice: 'general',
+        selectedGeneralPower: PROFICIENCIA,
+        powerEffectSelections: {
+          [PROFICIENCIA.name]: { proficiencies: [Proficiencias.FOGO] },
+        },
+      }
+    );
+    expect(both.classe.proficiencias).toEqual(
+      expect.arrayContaining([Proficiencias.PESADAS, Proficiencias.FOGO])
+    );
+
+    const out = levelUp(
+      both,
+      swapTo(classPower(ARCANISTA, 'Envolto em Mistério'))
+    );
+    expect(out.classe.proficiencias).toContain(Proficiencias.FOGO);
+    expect(out.classe.proficiencias).not.toContain(Proficiencias.PESADAS);
+    expect(out.generalPowers.map((p) => p.name)).toEqual([PROFICIENCIA.name]);
+    expect(out.classe.proficiencias).toHaveLength(
+      both.classe.proficiencias.length - 1
+    );
+  });
+});
+
+describe('troca por poder que concede outro poder (Cavaleiro Sagrado)', () => {
+  const ALL = Object.values(SupplementId);
+  const byName = (name: string) =>
+    dataRegistry.getClassesBySupplements(ALL).find((c) => c.name === name)!;
+  const SAGRADO = classPower(byName('Cavaleiro'), 'Cavaleiro Sagrado');
+  const AUMENTO = classPower(byName('Paladino'), 'Aumento de Atributo');
+  const swaps = (attributes?: string[]): ManualPowerSelections => ({
+    ...swapTo(SAGRADO, { powers: [AUMENTO] }),
+    ...(attributes ? { [AUMENTO.name]: { attributes } } : {}),
+  });
+  const cavaleiro = () => {
+    const sheet = makeSheet(byName('Cavaleiro'));
+    sheet.supplements = ALL;
+    // Pré-requisitos do Cavaleiro Sagrado.
+    sheet.skills = [Skill.RELIGIAO];
+    sheet.devoto = {
+      divindade: cloneDeep(
+        dataRegistry
+          .getDeitiesWithSupplementPowers(ALL)
+          .find((d) => d.name === 'Khalmyr')!
+      ),
+      poderes: [],
+    };
+    return sheet;
+  };
+  const attribute = (sheet: CharacterSheet, name: Atributo) =>
+    sheet.atributos[name].value;
+
+  it('a tela recebe os dois poderes que pedem escolha', () => {
+    const shown = (s: ManualPowerSelections) =>
+      getSwapGrantedPowers(s[COSMOPOLITA.name], s).map((p) => p.name);
+    expect(shown(swapTo(SAGRADO))).toEqual([SAGRADO.name]);
+    expect(shown(swaps())).toEqual([SAGRADO.name, AUMENTO.name]);
+  });
+
+  it('cobra só o que a tela mostra, e fecha com a última escolha', () => {
+    const sheet = cavaleiro();
+    const complete = (originPowerSwaps: ManualPowerSelections) =>
+      isLevelUpStepComplete(
+        buildLevelUpWizardContext({
+          sheet,
+          initialSheet: sheet,
+          level: 2,
+          selection: { level: 2, powerChoice: 'class', originPowerSwaps },
+          supplements: ALL,
+          multiclassEnabled: false,
+        }),
+        'Benefício da Origem'
+      );
+    expect(complete(swaps())).toBe(false);
+    expect(complete(swaps([Atributo.CARISMA]))).toBe(true);
+  });
+
+  it('aplica a escolha do segundo nível, e trocar de novo a desfaz', () => {
+    const base = cavaleiro();
+    const before = attribute(base, Atributo.CARISMA);
+    const swapped = levelUp(base, swaps([Atributo.CARISMA]));
+    expect(swapped.classPowers?.map((p) => p.name)).toEqual(
+      expect.arrayContaining([SAGRADO.name, AUMENTO.name])
+    );
+    expect(attribute(swapped, Atributo.CARISMA)).toBe(before + 1);
+
+    const out = levelUp(
+      swapped,
+      swapTo(classPower(byName('Cavaleiro'), 'Armadura da Honra'))
+    );
+    expect(attribute(out, Atributo.CARISMA)).toBe(before);
+    expect(out.classPowers?.map((p) => p.name)).not.toContain(AUMENTO.name);
   });
 });

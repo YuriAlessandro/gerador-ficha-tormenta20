@@ -1,6 +1,10 @@
 import { cloneDeep } from 'lodash';
 import { recalculateSheet } from '../recalculateSheet';
-import { findClassDescription } from '../multiclass';
+import {
+  calculateMulticlassPM,
+  calculateMulticlassPV,
+  findClassDescription,
+} from '../multiclass';
 import { createMockCharacterSheet } from '../../__mocks__/characterSheet';
 import CharacterSheet from '../../interfaces/CharacterSheet';
 import { Atributo } from '../../data/systems/tormenta20/atributos';
@@ -81,5 +85,27 @@ describe('Dom da Esperança (Tormenta20 p. 133): Sabedoria nos PV', () => {
       skipPVRecalc: true,
     });
     expect(after.pv).toBe(61);
+  });
+
+  it('classe principal homebrew fora do catálogo ainda dá os PV dela', () => {
+    const sheet = makeSheet(
+      [
+        ['Guerreiro', 4],
+        ['Arcanista', 1],
+      ],
+      3
+    );
+    const comCatalogo = recalculateSheet(sheet).pv;
+    const homebrew = cloneDeep(sheet);
+    homebrew.classe.name = 'Classe Homebrew';
+    homebrew.classLevels = homebrew.classLevels!.map((cl) =>
+      cl.className === 'Guerreiro'
+        ? { ...cl, className: 'Classe Homebrew' }
+        : cl
+    );
+    expect(calculateMulticlassPV(homebrew, Atributo.SABEDORIA)).toBe(
+      comCatalogo
+    );
+    expect(calculateMulticlassPM(homebrew)).toBe(calculateMulticlassPM(sheet));
   });
 });

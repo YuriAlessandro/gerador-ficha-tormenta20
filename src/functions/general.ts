@@ -1833,13 +1833,29 @@ export const applyPower = (
   const sheet = _.cloneDeep(_sheet);
   const subSteps: SubStep[] = [];
 
-  /** Seleções e `forceApply` do poder concedido (ver `grantedSelections`). */
-  const grantedPowerArgs = (
-    grantedName: string
-  ): [SelectionOptions | undefined, boolean | undefined] =>
-    applyOptions?.grantedSelections
-      ? [applyOptions.grantedSelections[grantedName], true]
-      : [manualSelections, undefined];
+  /**
+   * Aplica em `sheet` o poder que este acabou de conceder e carimba as entradas
+   * dele no histórico com quem concedeu.
+   */
+  const applyGrantedPower = (
+    granted: Parameters<typeof applyPower>[1]
+  ): SubStep[] => {
+    const recorded = sheet.sheetActionHistory.length;
+    const grantedSelections = applyOptions?.grantedSelections;
+    // eslint-disable-next-line @typescript-eslint/no-use-before-define
+    const [updatedSheet, nestedSubSteps] = grantedSelections
+      ? applyPower(sheet, granted, grantedSelections[granted.name], true, {
+          grantedSelections,
+        })
+      : applyPower(sheet, granted, manualSelections);
+    Object.assign(sheet, updatedSheet);
+    sheet.sheetActionHistory = sheet.sheetActionHistory.map((entry, index) =>
+      index >= recorded && entry.powerName === granted.name && !entry.grantedBy
+        ? { ...entry, grantedBy: powerOrAbility.name }
+        : entry
+    );
+    return nestedSubSteps;
+  };
 
   /**
    * Poder escolhido várias vezes (Companheiro Animal, Mascote) com uma
@@ -2569,13 +2585,7 @@ export const applyPower = (
           // Apply the picked power's sheetActions (e.g., learnSpell in Prática Arcana)
           // Pass the same manual selections so nested requirements (spells) are honored
           if (power.sheetActions && power.sheetActions.length > 0) {
-            const [updatedSheet, nestedSubSteps] = applyPower(
-              sheet,
-              power,
-              ...grantedPowerArgs(power.name)
-            );
-            Object.assign(sheet, updatedSheet);
-            subSteps.push(...nestedSubSteps);
+            subSteps.push(...applyGrantedPower(power));
           }
         });
       } else if (sheetAction.action.type === 'learnSpell') {
@@ -3448,13 +3458,7 @@ export const applyPower = (
 
           // Apply the selected power's sheetActions and sheetBonuses
           if (selectedPower.sheetActions || selectedPower.sheetBonuses) {
-            const [updatedSheet, powerSubSteps] = applyPower(
-              sheet,
-              selectedPower,
-              ...grantedPowerArgs(selectedPower.name)
-            );
-            // Update sheet reference with changes from applying the power
-            Object.assign(sheet, updatedSheet);
+            const powerSubSteps = applyGrantedPower(selectedPower);
             // Add substeps from the power application with proper context
             powerSubSteps.forEach((subStep) => {
               subSteps.push({

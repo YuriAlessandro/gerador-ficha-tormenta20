@@ -786,21 +786,49 @@ export function resolvePowerRequirements(
   return [...own, ...nested];
 }
 
+type GrantedPower = GeneralPower | ClassPower;
+
 /**
- * Escolhas dos poderes que uma troca de benefício da origem concede, com as
- * que só aparecem depois de uma opção. `swaps` guarda cada resposta sob o nome
- * do poder concedido, ao lado da escolha do poder de origem.
+ * Poderes com escolhas próprias que uma troca de benefício da origem concede,
+ * em cadeia: Cosmopolita → Cavaleiro Sagrado → Aumento de Atributo. `swaps`
+ * guarda cada resposta sob o nome do poder CONCEDIDO, ao lado da escolha do
+ * poder de origem.
  *
- * O Golpe Pessoal fica de fora: o diálogo da troca não monta a build dele, e
- * exigi-la aqui travaria o passo.
+ * A tela desenha esta lista e `getSwapGrantedRequirements` cobra a mesma: o
+ * passo não pode exigir escolha que não tem onde fazer.
  */
+export function getSwapGrantedPowers(
+  swap: SelectionOptions | undefined,
+  swaps: ManualPowerSelections,
+  path: string[] = []
+): GrantedPower[] {
+  return ((swap?.powers ?? []) as GrantedPower[]).flatMap((granted) => {
+    if (!granted?.name || path.includes(granted.name)) return [];
+    const answers = swaps[granted.name];
+    // O Golpe Pessoal fica de fora: o diálogo não monta a build dele.
+    const hasChoices = [
+      ...(getPowerSelectionRequirements(granted)?.requirements ?? []),
+      ...getChosenOptionNestedRequirements(granted, answers),
+    ].some((requirement) => requirement.type !== 'buildGolpePessoal');
+    if (!hasChoices) return [];
+    return [
+      granted,
+      ...getSwapGrantedPowers(answers, swaps, [...path, granted.name]),
+    ];
+  });
+}
+
+/** Escolhas exigidas por `getSwapGrantedPowers`. */
 export function getSwapGrantedRequirements(
   swap: SelectionOptions | undefined,
   swaps: ManualPowerSelections
 ): ResolvedRequirement[] {
-  return (swap?.powers ?? [])
-    .flatMap((granted) => resolvePowerRequirements(granted, swaps))
-    .filter(({ requirement }) => requirement.type !== 'buildGolpePessoal');
+  return getSwapGrantedPowers(swap, swaps).flatMap((granted) =>
+    resolvePowerRequirements(granted, swaps).filter(
+      ({ requirement, isNested }) =>
+        !isNested && requirement.type !== 'buildGolpePessoal'
+    )
+  );
 }
 
 /**

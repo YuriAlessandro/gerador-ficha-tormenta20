@@ -80,6 +80,13 @@ const TOOLBAR_MIN_SPELLS = 8;
 
 const KNOWN_CIRCLES = Object.values(spellsCircles);
 
+/**
+ * Só o Mago memoriza, e só as magias dele: a divina de um Clérigo/Mago está
+ * sempre à mão. Magia universal ou sem tipo conhecido conta como dele.
+ */
+const isMemorizable = (spell: Spell): boolean =>
+  getSpellTradition(spell.nome) !== 'divine';
+
 const EMPTY_TOGGLES: SheetSpellToggles = {
   onlyWithRolls: false,
   onlyMemorized: false,
@@ -410,11 +417,12 @@ const SpellsDisplay: React.FC<SpellsDisplayProps> = ({
         alwaysPreparedCount: 0,
       };
     }
-    const preparable = spells.filter((s) => !s.alwaysPrepared);
+    const ofMago = spells.filter(isMemorizable);
+    const preparable = ofMago.filter((s) => !s.alwaysPrepared);
     return {
       memorizedCount: preparable.filter((s) => s.memorized).length,
       memorizedLimit: Math.floor(preparable.length / 2),
-      alwaysPreparedCount: spells.filter((s) => s.alwaysPrepared).length,
+      alwaysPreparedCount: ofMago.filter((s) => s.alwaysPrepared).length,
     };
   }, [spells, derived]);
 
@@ -562,7 +570,7 @@ const SpellsDisplay: React.FC<SpellsDisplayProps> = ({
                   compact={compact}
                   onOpenDetail={() => setDetailSpell(spell)}
                   onOpenCast={() => handleOpenCast(spell)}
-                  isMago={isMago}
+                  isMago={isMago && isMemorizable(spell)}
                   onToggleMemorized={onToggleMemorized}
                   onSpellChoiceToggle={
                     derived ? undefined : onSpellChoiceToggle

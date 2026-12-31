@@ -10,16 +10,18 @@ import {
 } from '@mui/material';
 import AutorenewIcon from '@mui/icons-material/Autorenew';
 import CharacterSheet from '@/interfaces/CharacterSheet';
-import { GeneralPower, OriginPower } from '@/interfaces/Poderes';
+import { OriginPower } from '@/interfaces/Poderes';
 import {
   ManualPowerSelections,
   SelectionOptions,
 } from '@/interfaces/PowerSelections';
 import {
   getPowerSelectionRequirements,
-  getSwapGrantedRequirements,
+  getSwapGrantedPowers,
 } from '@/functions/powers/manualPowerSelection';
 import PowerSelectionDialog from '@/components/SheetResult/EditDrawers/PowerSelectionDialog';
+
+type GrantedPower = ReturnType<typeof getSwapGrantedPowers>[number];
 
 interface OriginPowerSwapStepProps {
   sheet: CharacterSheet;
@@ -48,9 +50,10 @@ const OriginPowerSwapStep: React.FC<OriginPowerSwapStepProps> = ({
 }) => {
   const [editing, setEditing] = useState<OriginPower | null>(null);
   // Poder recebido na troca que pede escolhas próprias (Conhecimento Mágico).
-  const [editingGranted, setEditingGranted] = useState<GeneralPower | null>(
-    null
-  );
+  const [editingGranted, setEditingGranted] = useState<{
+    owner: OriginPower;
+    power: GrantedPower;
+  } | null>(null);
 
   /** O que a escolha vigente concedeu, para mostrar no card. */
   const currentChoiceLabel = (power: OriginPower): string | null => {
@@ -74,42 +77,47 @@ const OriginPowerSwapStep: React.FC<OriginPowerSwapStepProps> = ({
   const requirementsFor = (power: OriginPower) =>
     getPowerSelectionRequirements(power);
 
-  /** Seleções sem a troca deste poder nem as respostas do poder que ela deu. */
-  const withoutSwap = (power: OriginPower): ManualPowerSelections => {
-    const dropped = [
-      power.name,
-      ...(selections[power.name]?.powers ?? []).map((p) => p.name),
-    ];
-    return Object.fromEntries(
-      Object.entries(selections).filter(([name]) => !dropped.includes(name))
-    );
-  };
-
-  /** Poder recebido na troca, se ele pede escolhas próprias. */
+  /** Poderes recebidos na troca que pedem escolhas próprias, em cadeia. */
   const grantedWithChoices = (
-    swap: SelectionOptions | undefined
-  ): GeneralPower | undefined =>
-    swap?.powers?.find(
-      (granted) =>
-        getSwapGrantedRequirements({ powers: [granted] }, {}).length > 0
+    power: OriginPower,
+    from: ManualPowerSelections = selections
+  ) => getSwapGrantedPowers(from[power.name], from);
+
+  const without = (names: string[]): ManualPowerSelections =>
+    Object.fromEntries(
+      Object.entries(selections).filter(([name]) => !names.includes(name))
     );
+
+  /** Seleções sem a troca deste poder nem as respostas do que ela deu. */
+  const withoutSwap = (power: OriginPower): ManualPowerSelections =>
+    without([power.name, ...grantedWithChoices(power).map((p) => p.name)]);
+
+  /** Grava e já abre a próxima escolha que faltar. */
+  const commit = (owner: OriginPower, next: ManualPowerSelections) => {
+    onChange(next);
+    const pending = grantedWithChoices(owner, next).find((p) => !next[p.name]);
+    setEditingGranted(pending ? { owner, power: pending } : null);
+  };
 
   const handleConfirm = (picked: SelectionOptions) => {
     if (!editing) return;
-    onChange({ ...withoutSwap(editing), [editing.name]: picked });
     setEditing(null);
-    setEditingGranted(grantedWithChoices(picked) ?? null);
+    commit(editing, { ...withoutSwap(editing), [editing.name]: picked });
   };
 
   const handleGrantedConfirm = (picked: SelectionOptions) => {
     if (!editingGranted) return;
-    onChange({ ...selections, [editingGranted.name]: picked });
-    setEditingGranted(null);
+    const { owner, power } = editingGranted;
+    // Rever a escolha descarta as respostas do poder que ela tinha dado.
+    const stale = getSwapGrantedPowers(selections[power.name], selections, [
+      power.name,
+    ]).map((p) => p.name);
+    commit(owner, { ...without([power.name, ...stale]), [power.name]: picked });
   };
 
   const editingRequirements = editing ? requirementsFor(editing) : null;
   const grantedRequirements = editingGranted
-    ? getPowerSelectionRequirements(editingGranted)
+    ? getPowerSelectionRequirements(editingGranted.power)
     : null;
 
   return (
@@ -130,7 +138,6 @@ const OriginPowerSwapStep: React.FC<OriginPowerSwapStepProps> = ({
         {powers.map((power) => {
           const current = currentChoiceLabel(power);
           const swapped = !!selections[power.name];
-          const granted = grantedWithChoices(selections[power.name]);
 
           return (
             <Paper key={power.name} variant='outlined' sx={{ p: 2 }}>
@@ -182,15 +189,18 @@ const OriginPowerSwapStep: React.FC<OriginPowerSwapStepProps> = ({
                   </Button>
                 </Stack>
               </Stack>
-              {granted && (
+              {grantedWithChoices(power).map((granted) => (
                 <Alert
+                  key={granted.name}
                   severity={selections[granted.name] ? 'success' : 'warning'}
                   sx={{ mt: 2 }}
                   action={
                     <Button
                       color='inherit'
                       size='small'
-                      onClick={() => setEditingGranted(granted)}
+                      onClick={() =>
+                        setEditingGranted({ owner: power, power: granted })
+                      }
                     >
                       {selections[granted.name] ? 'Rever' : 'Escolher'}
                     </Button>
@@ -200,7 +210,7 @@ const OriginPowerSwapStep: React.FC<OriginPowerSwapStepProps> = ({
                     ? `Escolhas de ${granted.name} feitas.`
                     : `${granted.name} pede escolhas. Faça-as para continuar, ou desfaça a troca.`}
                 </Alert>
-              )}
+              ))}
             </Paper>
           );
         })}
@@ -224,8 +234,8 @@ const OriginPowerSwapStep: React.FC<OriginPowerSwapStepProps> = ({
           onClose={() => setEditingGranted(null)}
           onConfirm={handleGrantedConfirm}
           requirements={grantedRequirements}
-          ownerPower={editingGranted}
-          initialSelections={selections[editingGranted.name]}
+          ownerPower={editingGranted.power}
+          initialSelections={selections[editingGranted.power.name]}
           sheet={sheet}
         />
       )}

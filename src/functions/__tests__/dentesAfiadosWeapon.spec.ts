@@ -120,4 +120,23 @@ describe('ficha salva com a mordida de Dentes Afiados no nome antigo', () => {
     expect(mordidas(sheet)).toEqual(once);
     expect(mordidas(recalculateSheet(sheet))).toHaveLength(2);
   });
+
+  it('mordida de raça homebrew, fora do histórico, não é renomeada', () => {
+    const sheet = legacySheet({ ...OLD_OWN, dano: '1d8' }, false, true);
+    normalizeSheet(sheet);
+    expect(mordidas(sheet)).toEqual([
+      ['Mordida', '1d8'],
+      [DENTES_AFIADOS_WEAPON, '1d4'],
+    ]);
+    expect(focusName(sheet)).toEqual(['Mordida']);
+  });
+
+  it('dano digitado pelo jogador não faz a arma parecer de outra fonte', () => {
+    const sheet = legacySheet(
+      { ...OLD_OWN, dano: '1d10', hasManualEdits: true },
+      false
+    );
+    normalizeSheet(sheet);
+    expect(mordidas(sheet)).toEqual([[DENTES_AFIADOS_WEAPON, '1d10']]);
+  });
 });

@@ -43,22 +43,29 @@ export function renameDentesAfiadosWeapon(sheet: CharacterSheet): void {
     .filter((entry) => !own.includes(entry))
     .flatMap(grantedMordidas)[0];
 
+  let isOnlySource = !racial;
   const weapons = sheet.bag?.equipments?.Arma;
   if (Array.isArray(weapons)) {
-    const index = weapons.findIndex((w) => w?.nome === LEGACY_NAME);
-    const inBag = weapons[index];
-    const isRacial =
-      !!racial && !!inBag && (inBag.baseDano ?? inBag.dano) === racial.dano;
-    if (inBag && !isRacial) inBag.nome = DENTES_AFIADOS_WEAPON;
-    // Com as duas fontes, a que a mochila tinha engolido volta com id próprio.
-    if (inBag && racial) {
-      weapons.push({
-        ...(isRacial ? dentesAfiadosMordida : racial),
-        id: uuid(),
-      });
-      // Ficha já restaurada: a mochila mantém a ordem de exibição à parte.
-      if (typeof sheet.bag.setEquipments === 'function')
-        sheet.bag.setEquipments(sheet.bag.equipments);
+    const inBag = weapons.find((w) => w?.nome === LEGACY_NAME);
+    if (inBag) {
+      const base = (inBag.baseDano ?? inBag.dano ?? '').split('+')[0];
+      // Nem toda mordida de raça está no histórico (a escolhida numa opção de
+      // raça homebrew não entra). Dado diferente de 1d4, sem edição do jogador,
+      // é de outra fonte.
+      const belongsToOther = racial
+        ? base === racial.dano
+        : base !== dentesAfiadosMordida.dano && !inBag.hasManualEdits;
+      if (belongsToOther) isOnlySource = false;
+      else inBag.nome = DENTES_AFIADOS_WEAPON;
+
+      // Com duas fontes, a que a mochila tinha engolido volta com id próprio.
+      const swallowed = belongsToOther ? dentesAfiadosMordida : racial;
+      if (swallowed) {
+        weapons.push({ ...swallowed, id: uuid() });
+        // Ficha já restaurada: a mochila mantém a ordem de exibição à parte.
+        if (typeof sheet.bag.setEquipments === 'function')
+          sheet.bag.setEquipments(sheet.bag.equipments);
+      }
     }
   }
 
@@ -69,7 +76,7 @@ export function renameDentesAfiadosWeapon(sheet: CharacterSheet): void {
 
   // Arma escolhida em Foco em Arma e afins: sem a mordida da raça, a escolha
   // era esta. Com as duas, "Mordida" continua sendo a da raça.
-  if (!racial) {
+  if (isOnlySource) {
     history.forEach((entry) =>
       entry.changes.forEach((change) => {
         if (

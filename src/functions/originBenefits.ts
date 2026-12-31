@@ -210,58 +210,93 @@ export function removeOriginBenefits(
 }
 
 /**
- * Tira UMA cópia do poder que `ownerName` concedeu e reverte as ações dela.
+ * Entradas do histórico da cópia de `grantedName` que `ownerName` concedeu.
  *
- * O histórico não diz qual cópia cada entrada aplicou. Com uma cópia só, são
- * todas as do nome; com mais de uma, as vizinhas da entrada da concessão, que
- * o `applyPower` grava junto dela (antes, no poder de classe; depois, no geral).
+ * Com uma cópia só na ficha, são todas as do nome. Com mais de uma, as que
+ * trazem `grantedBy`; em ficha anterior a esse campo, as vizinhas da entrada da
+ * concessão, que o `applyPower` grava junto dela (antes, no poder de classe;
+ * depois, no geral).
  */
-function reverseGrantedCopy(
+function getGrantedCopyEntries(
   sheet: CharacterSheet,
   ownerName: string,
   grantedName: string
-): void {
+): SheetActionHistoryEntry[] {
   const history = sheet.sheetActionHistory ?? [];
+  const named = history.filter((entry) => entry.powerName === grantedName);
   const copies = [
     ...(sheet.generalPowers ?? []),
     ...(sheet.classPowers ?? []),
   ].filter((p) => p.name === grantedName).length;
+  if (copies <= 1) return named;
 
-  let reverting = history.filter((entry) => entry.powerName === grantedName);
-  if (copies > 1) {
-    const grantIndex = history.findIndex(
-      (entry) =>
-        entry.powerName === ownerName &&
-        entry.changes.some(
-          (c) =>
-            (c.type === 'PowerAdded' || c.type === 'ClassPowerAdded') &&
-            c.powerName === grantedName
-        )
-    );
-    const step = history[grantIndex]?.changes.some(
-      (c) => c.type === 'ClassPowerAdded'
-    )
-      ? -1
-      : 1;
-    reverting = [];
-    for (
-      let i = grantIndex + step;
-      history[i]?.powerName === grantedName;
-      i += step
-    ) {
-      reverting.push(history[i]);
-    }
-  }
+  const tagged = named.filter((entry) => entry.grantedBy === ownerName);
+  if (tagged.length > 0) return tagged;
 
-  [...reverting]
-    .reverse()
-    .forEach((entry) =>
-      entry.changes.forEach((change) =>
-        reverseSheetActionChange(sheet, change, grantedName, reverting)
+  const grantIndex = history.findIndex(
+    (entry) =>
+      entry.powerName === ownerName &&
+      entry.changes.some(
+        (c) =>
+          (c.type === 'PowerAdded' || c.type === 'ClassPowerAdded') &&
+          c.powerName === grantedName
       )
-    );
-  sheet.sheetActionHistory = history.filter(
-    (entry) => !reverting.includes(entry)
+  );
+  if (grantIndex < 0) return [];
+  const step = history[grantIndex].changes.some(
+    (c) => c.type === 'ClassPowerAdded'
+  )
+    ? -1
+    : 1;
+  const neighbors: SheetActionHistoryEntry[] = [];
+  for (
+    let i = grantIndex + step;
+    history[i]?.powerName === grantedName;
+    i += step
+  ) {
+    neighbors.push(history[i]);
+  }
+  return neighbors;
+}
+
+/**
+ * Tira UMA cópia do poder que `ownerName` concedeu e reverte as ações dela,
+ * inclusive o que ELE concedeu (Cosmopolita → Cavaleiro Sagrado → Orar).
+ * `path` evita o ciclo de Cavaleiro Sagrado e Paladino do Reino, que concedem
+ * um ao outro.
+ */
+function reverseGrantedCopy(
+  sheet: CharacterSheet,
+  ownerName: string,
+  grantedName: string,
+  path: string[] = []
+): void {
+  const entries = getGrantedCopyEntries(sheet, ownerName, grantedName);
+  const nextPath = [...path, grantedName];
+
+  // Do fim para o começo da cadeia, enquanto as entradas da concessão ainda
+  // estão no histórico.
+  entries.forEach((entry) =>
+    entry.changes.forEach((change) => {
+      if (
+        (change.type === 'PowerAdded' || change.type === 'ClassPowerAdded') &&
+        !nextPath.includes(change.powerName)
+      ) {
+        reverseGrantedCopy(sheet, grantedName, change.powerName, nextPath);
+      }
+    })
+  );
+
+  [...entries].reverse().forEach((entry) =>
+    entry.changes.forEach((change) => {
+      if (change.type === 'PowerAdded' || change.type === 'ClassPowerAdded') {
+        return;
+      }
+      reverseSheetActionChange(sheet, change, grantedName, entries);
+    })
+  );
+  sheet.sheetActionHistory = (sheet.sheetActionHistory ?? []).filter(
+    (entry) => !entries.includes(entry)
   );
 
   const dropOne = <T extends { name: string }>(powers: T[] = []): T[] => {

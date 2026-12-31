@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { cloneDeep } from 'lodash';
 import { Atributo } from '@/data/systems/tormenta20/atributos';
 import { GolpePessoalBuild } from '@/data/systems/tormenta20/golpePessoal';
 import originPowersCatalog from '@/data/systems/tormenta20/powers/originPowers';
@@ -26,7 +27,10 @@ import {
   calculateGolpePessoalCost,
   resolveGolpePessoalEffectKey,
 } from '@/functions/powers/golpePessoal';
-import { getPowerSelectionRequirements } from '@/functions/powers/manualPowerSelection';
+import {
+  getPowerSelectionRequirements,
+  getSwapGrantedPowers,
+} from '@/functions/powers/manualPowerSelection';
 import {
   GENERAL_TYPE_TO_KIND,
   PowerOriginKind,
@@ -76,6 +80,32 @@ import {
  * editor está fechado.
  */
 
+/** Nomes que estavam em `before` e saíram, contando cópias. */
+const missingNames = (
+  before: { name: string }[] = [],
+  after: { name: string }[] = []
+): string[] => {
+  const left = after.map((p) => p.name);
+  return before
+    .map((p) => p.name)
+    .filter((name) => {
+      const index = left.indexOf(name);
+      if (index < 0) return true;
+      left.splice(index, 1);
+      return false;
+    });
+};
+
+/** Tira uma cópia (a última) de cada nome. */
+const dropCopies = <T extends { name: string }>(
+  powers: T[],
+  names: string[]
+): T[] =>
+  names.reduce((list, name) => {
+    const index = list.map((p) => p.name).lastIndexOf(name);
+    return list.filter((_p, i) => i !== index);
+  }, powers);
+
 interface UsePowersEditorArgs {
   open: boolean;
   sheet: CharacterSheet;
@@ -122,6 +152,10 @@ export function usePowersEditor({
     // e a concessão anterior é revertida no save.
     isEdit: boolean;
     initialSelections?: SelectionOptions;
+    // Poder de origem cuja escolha ainda está em andamento: `powerToAdd` é um
+    // poder que ela concede e que pede escolhas próprias (Conhecimento Mágico).
+    // Nada é gravado até a última resposta; cancelar mantém a escolha antiga.
+    swap?: { owner: OriginPower; answers: ManualPowerSelections };
   }>({
     open: false,
     requirements: null,
@@ -140,6 +174,10 @@ export function usePowersEditor({
   const [originPowersToReset, setOriginPowersToReset] = useState<OriginPower[]>(
     []
   );
+
+  /** Respostas dos poderes concedidos pelas escolhas de origem desta sessão. */
+  const [originGrantedSelections, setOriginGrantedSelections] =
+    useState<ManualPowerSelections>({});
 
   const closeSelectionDialog = useCallback(
     () =>
@@ -221,6 +259,7 @@ export function usePowersEditor({
     });
     setManualSelections(initialManualSelections);
     setOriginPowersToReset([]);
+    setOriginGrantedSelections({});
   }, [
     open,
     sheet.generalPowers,
@@ -747,73 +786,106 @@ export function usePowersEditor({
   // ── Diálogo de seleção ──────────────────────────────────────────────────
 
   /**
-   * O que a escolha atual de um poder concedeu, lido do histórico da ficha.
-   * Usado para tirar da lista o poder do ramo ANTERIOR quando a escolha é
-   * refeita.
+   * O que sai da ficha quando a escolha de um poder de origem é refeita: uma
+   * cópia de cada poder que ela concedeu. Outra cópia do jogador fica.
    */
-  const grantedPowerNamesFor = useCallback(
-    (powerName: string) => {
-      const general: string[] = [];
-      const classPowers: string[] = [];
-      (sheet.sheetActionHistory ?? [])
-        .filter((entry) => entry.powerName === powerName)
-        .forEach((entry) =>
-          entry.changes.forEach((change) => {
-            if (change.type === 'PowerAdded') general.push(change.powerName);
-            if (change.type === 'ClassPowerAdded')
-              classPowers.push(change.powerName);
-          })
-        );
-      return { general, class: classPowers };
+  const powersDroppedByReset = useCallback(
+    (power: OriginPower) => {
+      const after = cloneDeep(sheet);
+      resetOriginPowerChoice(after, power, { reverseGranted: true });
+      return {
+        general: missingNames(sheet.generalPowers, after.generalPowers),
+        class: missingNames(sheet.classPowers, after.classPowers),
+      };
     },
-    [sheet.sheetActionHistory]
+    [sheet]
+  );
+
+  /** Grava a escolha de um poder de origem, já com tudo respondido. */
+  const commitOriginChoice = useCallback(
+    (owner: OriginPower, answers: ManualPowerSelections, isEdit: boolean) => {
+      const { [owner.name]: ownAnswer, ...granted } = answers;
+      // Re-escolha SUBSTITUI: fundir com a resposta antiga manteria o poder do
+      // ramo anterior em `powers` e o `applyPower` do ramo novo o consumiria.
+      setManualSelections((prev) => ({ ...prev, [owner.name]: ownAnswer }));
+      setOriginGrantedSelections((prev) => ({ ...prev, ...granted }));
+
+      if (!isEdit) {
+        setSelectedOriginPowers((prev) => [
+          ...prev,
+          getOriginalOriginPowerWithRolls(owner),
+        ]);
+        return;
+      }
+      if (originPowersToReset.some((p) => p.name === owner.name)) return;
+      const dropped = powersDroppedByReset(owner);
+      setSelectedPowers((prev) => dropCopies(prev, dropped.general));
+      setSelectedClassPowers((prev) => dropCopies(prev, dropped.class));
+      setOriginPowersToReset((prev) => [...prev, owner]);
+    },
+    [getOriginalOriginPowerWithRolls, originPowersToReset, powersDroppedByReset]
   );
 
   const handleSelectionConfirm = useCallback(
     (selections: SelectionOptions) => {
-      const { powerToAdd, isClassPower, isDeityPower, isOriginPower, isEdit } =
-        selectionDialog;
+      const {
+        powerToAdd,
+        isClassPower,
+        isDeityPower,
+        isOriginPower,
+        isEdit,
+        swap,
+      } = selectionDialog;
 
       if (powerToAdd) {
+        if (isOriginPower) {
+          const owner = swap?.owner ?? (powerToAdd as OriginPower);
+          const answers = { ...swap?.answers, [powerToAdd.name]: selections };
+          const nextUnanswered = () =>
+            getSwapGrantedPowers(answers[owner.name], answers).find(
+              (p) => !answers[p.name]
+            );
+          for (
+            let pending = nextUnanswered();
+            pending;
+            pending = nextUnanswered()
+          ) {
+            const requirements = getPowerSelectionRequirements(pending);
+            if (
+              requirements &&
+              requiresUserInput(requirements, sheet, supplements)
+            ) {
+              setSelectionDialog({
+                open: true,
+                requirements,
+                powerToAdd: pending,
+                isClassPower: false,
+                isDeityPower: false,
+                isOriginPower: true,
+                isEdit,
+                swap: { owner, answers },
+              });
+              return;
+            }
+            answers[pending.name] = requirements
+              ? resolveAutoSelections(requirements, sheet, supplements)
+              : {};
+          }
+          commitOriginChoice(owner, answers, isEdit);
+          closeSelectionDialog();
+          return;
+        }
+
         setManualSelections((prev) => ({
           ...prev,
-          // Re-escolha SUBSTITUI: fundir com a resposta antiga manteria o poder
-          // do ramo anterior em `powers` e o `applyPower` do ramo novo o
-          // consumiria.
-          [powerToAdd.name]: isEdit
-            ? selections
-            : mergeSelections(
-                prev[powerToAdd.name],
-                selections,
-                isRepeatablePower(powerToAdd)
-              ),
+          [powerToAdd.name]: mergeSelections(
+            prev[powerToAdd.name],
+            selections,
+            isRepeatablePower(powerToAdd)
+          ),
         }));
 
-        if (isEdit) {
-          // Tira da ficha o que a escolha ANTERIOR concedeu, para o
-          // `recalculateSheet` reverter as ações e reaplicar com a nova.
-          const granted = grantedPowerNamesFor(powerToAdd.name);
-          if (granted.general.length > 0) {
-            setSelectedPowers((prev) =>
-              prev.filter((p) => !granted.general.includes(p.name))
-            );
-          }
-          if (granted.class.length > 0) {
-            setSelectedClassPowers((prev) =>
-              prev.filter((p) => !granted.class.includes(p.name))
-            );
-          }
-          setOriginPowersToReset((prev) =>
-            prev.some((p) => p.name === powerToAdd.name)
-              ? prev
-              : [...prev, powerToAdd as OriginPower]
-          );
-        } else if (isOriginPower) {
-          setSelectedOriginPowers((prev) => [
-            ...prev,
-            getOriginalOriginPowerWithRolls(powerToAdd as OriginPower),
-          ]);
-        } else if (isClassPower) {
+        if (isClassPower) {
           setSelectedClassPowers((prev) => [
             ...prev,
             getOriginalClassPowerWithRolls(powerToAdd as ClassPower),
@@ -835,11 +907,12 @@ export function usePowersEditor({
     },
     [
       closeSelectionDialog,
+      commitOriginChoice,
       getOriginalClassPowerWithRolls,
-      getOriginalOriginPowerWithRolls,
       getOriginalPowerWithRolls,
-      grantedPowerNamesFor,
       selectionDialog,
+      sheet,
+      supplements,
     ]
   );
 
@@ -1383,8 +1456,22 @@ export function usePowersEditor({
         });
       }
 
+      // Escolhas de origem refeitas: desfaz a concessão ANTES do recálculo. O
+      // replay do `chooseFromOptions` prioriza `optionChoices` e ignora a
+      // seleção manual, e `isActionAlreadyApplied` casa `getClassPower` com
+      // `PowerAdded` — sem esta limpeza a troca de ramo não acontece. A ficha
+      // já desfeita é também o "antes" do recálculo: comparada com a original,
+      // ele reverteria a outra cópia do poder. Ver `resetOriginPowerChoice`.
+      let base = sheet;
+      if (originPowersToReset.length > 0) {
+        base = cloneDeep(sheet);
+        originPowersToReset.forEach((power) =>
+          resetOriginPowerChoice(base, power, { reverseGranted: true })
+        );
+      }
+
       const updatedSheet = {
-        ...sheet,
+        ...base,
         generalPowers: selectedPowers,
         classPowers: selectedClassPowers,
         customPowers: selectedCustomPowers,
@@ -1410,19 +1497,10 @@ export function usePowersEditor({
         steps:
           newSteps.length > 0 ? [...sheet.steps, ...newSteps] : sheet.steps,
         sheetActionHistory: [
-          ...(sheet.sheetActionHistory || []),
+          ...(base.sheetActionHistory || []),
           ...newHistoryEntries,
         ],
       };
-
-      // Escolhas de origem refeitas: apaga histórico e `optionChoices` do poder
-      // ANTES do recálculo. O replay do `chooseFromOptions` prioriza
-      // `optionChoices` e ignora a seleção manual, e `isActionAlreadyApplied`
-      // casa `getClassPower` com `PowerAdded` — sem esta limpeza a troca de
-      // ramo não acontece. Ver `resetOriginPowerChoice`.
-      originPowersToReset.forEach((power) =>
-        resetOriginPowerChoice(updatedSheet, power)
-      );
 
       // A ficha inteira, já recalculada — é o que o `Result` espera receber.
       // Máximo que subiu (Aumento de Atributo, poderes que dão PV/PM) entra
@@ -1430,8 +1508,9 @@ export function usePowersEditor({
       try {
         const recalculated = recalculateSheet(
           updatedSheet,
-          sheet,
-          manualSelections
+          base,
+          manualSelections,
+          { originGrantedSelections }
         );
         onSave(applyMaxPointsGainToCurrent(sheet, recalculated));
       } catch (error) {
@@ -1450,6 +1529,7 @@ export function usePowersEditor({
       manualSelections,
       onClose,
       onSave,
+      originGrantedSelections,
       originPowersToReset,
       selectedClassPowers,
       selectedCustomGrantedPowers,

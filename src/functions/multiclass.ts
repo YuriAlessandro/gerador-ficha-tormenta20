@@ -224,6 +224,19 @@ export function getHpAttribute(sheet: CharacterSheet): Atributo {
 }
 
 /**
+ * Classe do catálogo ou, para a principal que não está nele (homebrew não
+ * carregada), a que a própria ficha guarda. Sem isso os níveis dela não davam
+ * PV nem PM.
+ */
+const describeClass = (
+  sheet: CharacterSheet,
+  className: string,
+  subname?: string
+): ClassDescription | undefined =>
+  findClassDescription(className, subname) ??
+  (className === sheet.classe.name ? sheet.classe : undefined);
+
+/**
  * PV antes dos bônus de poderes, mono ou multiclasse. Só o atributo muda com
  * `hpAttribute`; os PV de cada nível continuam sendo os da classe do nível.
  *
@@ -252,7 +265,7 @@ export function calculateMulticlassPV(
       const subname = sheet.classLevels!.find(
         (cl) => cl.className === className
       )?.classSubname;
-      const classDesc = findClassDescription(className, subname);
+      const classDesc = describeClass(sheet, className, subname);
       if (!classDesc) return;
 
       if (className === primaryClassName) {
@@ -291,7 +304,7 @@ export function calculateMulticlassPM(sheet: CharacterSheet): number {
     const subname = sheet.classLevels!.find(
       (cl) => cl.className === className
     )?.classSubname;
-    const classDesc = findClassDescription(className, subname);
+    const classDesc = describeClass(sheet, className, subname);
 
     if (!classDesc) return;
 

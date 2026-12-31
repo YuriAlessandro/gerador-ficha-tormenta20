@@ -501,6 +501,12 @@ export type SheetActionReceipt =
 export type SheetActionHistoryEntry = {
   source: SheetChangeSource;
   powerName?: string; // Name of the power that caused this action
+  /**
+   * Poder que concedeu o `powerName` (Cosmopolita → Proficiência). Separa a
+   * cópia concedida de outra que o personagem tenha pego por conta própria.
+   * Ausente em ficha antiga e em poder que não foi concedido.
+   */
+  grantedBy?: string;
   changes: SheetActionReceipt[];
 };
 

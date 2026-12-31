@@ -1377,7 +1377,8 @@ function applyClassPowers(
 
 function applyOriginPowers(
   sheet: CharacterSheet,
-  manualSelections?: ManualPowerSelections
+  manualSelections?: ManualPowerSelections,
+  grantedSelections?: ManualPowerSelections
 ): CharacterSheet {
   let sheetClone = _.cloneDeep(sheet);
 
@@ -1385,7 +1386,15 @@ function applyOriginPowers(
 
   sheetClone = (sheetClone.origin.powers || []).reduce((acc, power) => {
     const powerSelections = manualSelections?.[power.name];
-    const [newAcc] = applyPower(acc, power, powerSelections);
+    const [newAcc] = applyPower(
+      acc,
+      power,
+      powerSelections,
+      undefined,
+      grantedSelections && powerSelections?.powers?.length
+        ? { grantedSelections }
+        : undefined
+    );
     return newAcc;
   }, sheetClone);
 
@@ -1950,6 +1959,11 @@ export interface RecalculateOptions {
   skipPMRecalc?: boolean;
   /** Skip PV (Pontos de Vida) recalculation - use when only equipment changes */
   skipPVRecalc?: boolean;
+  /**
+   * Respostas dos poderes que um poder de origem recém-(re)escolhido concede,
+   * pelo nome do poder concedido (ver `ApplyPowerOptions.grantedSelections`).
+   */
+  originGrantedSelections?: ManualPowerSelections;
 }
 
 /**
@@ -2232,7 +2246,11 @@ export function recalculateSheet(
   updatedSheet = applyDivinePowers(updatedSheet, manualSelections);
 
   // Step 7: Apply origin powers
-  updatedSheet = applyOriginPowers(updatedSheet, manualSelections);
+  updatedSheet = applyOriginPowers(
+    updatedSheet,
+    manualSelections,
+    options?.originGrantedSelections
+  );
 
   // Step 7.1: Bônus passivos dos poderes personalizados. Fica junto dos demais
   // baldes de poder (Steps 2-7) e ANTES do 7.35 (perda de Carisma da Tormenta,
