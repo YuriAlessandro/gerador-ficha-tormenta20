@@ -16,7 +16,7 @@ import {
   isClassOrVariantOf,
   isRaceOrVariantOf,
 } from './general';
-import { findClassDescription } from './multiclass';
+import { findClassDescription, getArcanistaSubtype } from './multiclass';
 import { sheetHasClassAbility } from './learnedClassAbility';
 import { countTormentaPowers, listTormentaPowers } from './randomUtils';
 import {
@@ -265,8 +265,7 @@ function evaluateRule(
       return !!className && isClassOrVariantOf(sheet.classe, className);
     }
     case RequirementType.TIPO_ARCANISTA: {
-      const classSubName = rule.name;
-      return sheet.classe.subname === classSubName;
+      return getArcanistaSubtype(sheet) === rule.name;
     }
     case RequirementType.MAGIA: {
       const spellName = rule.name;

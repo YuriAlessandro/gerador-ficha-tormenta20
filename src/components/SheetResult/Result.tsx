@@ -77,6 +77,7 @@ import { LevelUpSelections } from '@/interfaces/WizardSelections';
 import {
   isMulticlass,
   getMulticlassDisplayName,
+  getArcanistaSubtype,
   getClassLevelsMap,
 } from '@/functions/multiclass';
 import {
@@ -3281,7 +3282,7 @@ const Result: React.FC<ResultProps> = (props) => {
               maxPM={pm}
               tempPM={currentSheet.tempPM ?? 0}
               onSpellCast={onSheetUpdate ? handleSpellCast : undefined}
-              isMago={classe.subname === 'Mago'}
+              isMago={getArcanistaSubtype(currentSheet) === 'Mago'}
               onToggleMemorized={
                 onSheetUpdate ? handleToggleMemorized : undefined
               }

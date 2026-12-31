@@ -341,8 +341,10 @@ const PowerSelectionDialog: React.FC<PowerSelectionDialogProps> = ({
     );
 
     if (validation.isValid) {
-      onConfirm(selections);
+      // Fecha ANTES de confirmar: quem recebe a escolha pode abrir a pergunta
+      // seguinte neste mesmo diálogo (poder que concede outro poder).
       onClose();
+      onConfirm(selections);
     } else {
       setErrors(validation.errors);
     }

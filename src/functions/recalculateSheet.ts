@@ -543,33 +543,6 @@ const resetWeaponToBase = (weapon: Equipment): Equipment => {
   return resetWeapon;
 };
 
-// Helper function to recalculate HP with attribute replacement
-const applyHPAttributeReplacement = (sheet: CharacterSheet): CharacterSheet => {
-  const updatedSheet = _.cloneDeep(sheet);
-
-  // Check if there's an HP attribute replacement
-  const hpReplacement = updatedSheet.sheetBonuses.find(
-    (bonus) => bonus.target.type === 'HPAttributeReplacement'
-  );
-
-  if (hpReplacement && hpReplacement.target.type === 'HPAttributeReplacement') {
-    const { newAttribute } = hpReplacement.target;
-
-    // Recalculate HP using the new attribute instead of Constitution
-    const baseHp = updatedSheet.classe.pv;
-    const attrValue = updatedSheet.atributos[newAttribute].value;
-    // Atributo negativo reduz PV, mas ganho mínimo por nível é 1
-    const addpv =
-      updatedSheet.customPVPerLevel ?? updatedSheet.classe.addpv ?? 0;
-    const pvPerLevelGain = Math.max(addpv + attrValue, 1);
-
-    updatedSheet.pv =
-      baseHp + attrValue + pvPerLevelGain * (updatedSheet.nivel - 1);
-  }
-
-  return updatedSheet;
-};
-
 // Helper function to apply weapon bonuses
 const applyWeaponBonuses = (
   sheet: CharacterSheet,
@@ -1404,7 +1377,8 @@ function applyClassPowers(
 
 function applyOriginPowers(
   sheet: CharacterSheet,
-  manualSelections?: ManualPowerSelections
+  manualSelections?: ManualPowerSelections,
+  grantedSelections?: ManualPowerSelections
 ): CharacterSheet {
   let sheetClone = _.cloneDeep(sheet);
 
@@ -1412,7 +1386,15 @@ function applyOriginPowers(
 
   sheetClone = (sheetClone.origin.powers || []).reduce((acc, power) => {
     const powerSelections = manualSelections?.[power.name];
-    const [newAcc] = applyPower(acc, power, powerSelections);
+    const [newAcc] = applyPower(
+      acc,
+      power,
+      powerSelections,
+      undefined,
+      grantedSelections && powerSelections?.powers?.length
+        ? { grantedSelections }
+        : undefined
+    );
     return newAcc;
   }, sheetClone);
 
@@ -1977,6 +1959,11 @@ export interface RecalculateOptions {
   skipPMRecalc?: boolean;
   /** Skip PV (Pontos de Vida) recalculation - use when only equipment changes */
   skipPVRecalc?: boolean;
+  /**
+   * Respostas dos poderes que um poder de origem recém-(re)escolhido concede,
+   * pelo nome do poder concedido (ver `ApplyPowerOptions.grantedSelections`).
+   */
+  originGrantedSelections?: ManualPowerSelections;
 }
 
 /**
@@ -2259,7 +2246,11 @@ export function recalculateSheet(
   updatedSheet = applyDivinePowers(updatedSheet, manualSelections);
 
   // Step 7: Apply origin powers
-  updatedSheet = applyOriginPowers(updatedSheet, manualSelections);
+  updatedSheet = applyOriginPowers(
+    updatedSheet,
+    manualSelections,
+    options?.originGrantedSelections
+  );
 
   // Step 7.1: Bônus passivos dos poderes personalizados. Fica junto dos demais
   // baldes de poder (Steps 2-7) e ANTES do 7.35 (perda de Carisma da Tormenta,
@@ -2344,35 +2335,20 @@ export function recalculateSheet(
     if (hasManualMaxPV) {
       // Player has set manual max - skip all calculations, just use the manual value
       updatedSheet.pv = updatedSheet.manualMaxPV!;
-    } else if (updatedSheet.classLevels && isMulticlass(updatedSheet)) {
-      // Multiclass PV calculation
-      updatedSheet.pv = calculateMulticlassPV(updatedSheet);
     } else {
-      // PV base = classe.pv + conMod + max(addpv + conMod, 1) * (nivel - 1)
-      const basePV = updatedSheet.classe.pv || 0;
-      const addPVPerLevel =
-        updatedSheet.customPVPerLevel ?? updatedSheet.classe.addpv ?? 0; // Use custom value if defined
-      const conMod = updatedSheet.atributos.Constituição?.value || 0;
-      // Constituição negativa reduz PV, mas ganho mínimo por nível é 1
-      const pvPerLevelGain = Math.max(addPVPerLevel + conMod, 1);
-      updatedSheet.pv =
-        basePV + conMod + pvPerLevelGain * (updatedSheet.nivel - 1);
-
-      // Add bonus PV if defined
-      if (updatedSheet.bonusPV) {
-        updatedSheet.pv += updatedSheet.bonusPV;
-      }
-
-      // Add manual PV edit if defined (applied after all calculations)
-      if (updatedSheet.manualPVEdit) {
-        updatedSheet.pv += updatedSheet.manualPVEdit;
-      }
+      // PV base pelo atributo certo (Constituição, ou o do Dom da Esperança);
+      // os bônus de poderes entram no Step 8.
+      updatedSheet.pv = calculateMulticlassPV(updatedSheet);
     }
 
     // Initialize increment if not set
     if (updatedSheet.pvIncrement === undefined) {
       updatedSheet.pvIncrement = 1;
     }
+  } else {
+    // Os poderes foram reaplicados acima, e o Dom da Esperança reescreve `pv`
+    // ao ser aplicado: sem isto, mexer na mochila apagaria os bônus de PV.
+    updatedSheet.pv = sheet.pv;
   }
 
   // Skip PM recalculation if flag is set (e.g., equipment-only changes)
@@ -2846,12 +2822,9 @@ export function recalculateSheet(
   // `unarmedDamage.ts`).
   updateDesarmadoTaggedWeaponsDano(updatedSheet);
 
-  // Step 12: Apply HP attribute replacement (Dom da Esperança)
-  updatedSheet = applyHPAttributeReplacement(updatedSheet);
-
   // Step 12.5: PV/PM atuais. Tem que rodar DEPOIS de todo mundo que mexe nos
   // máximos (Step 8 soma os bônus de atributo-chave — o Carisma do "Abençoado"
-  // do paladino, por exemplo — e o Step 12 recalcula PV). Rodando antes, uma
+  // do paladino, por exemplo — e o Step 7.5 recalcula o PV). Rodando antes, uma
   // ficha nova nascia com o atual igual à base da classe (paladino nv1 com
   // Carisma 4: 3/7).
   //

@@ -1,5 +1,6 @@
 import _ from 'lodash';
 import { describe, expect, it } from 'vitest';
+import { DENTES_AFIADOS_WEAPON } from '../../data/systems/tormenta20/powers/dentesAfiados';
 import generateRandomSheet, { applyManualLevelUp } from '../general';
 import {
   recalculateSheet,
@@ -80,10 +81,10 @@ describe('remover poder desfaz a arma natural (EquipmentAdded)', () => {
       generate('Anão', 'Guerreiro'),
       tormentaPowers.DENTES_AFIADOS
     );
-    expect(bagNames(sheet)).toContain('Mordida');
+    expect(bagNames(sheet)).toContain(DENTES_AFIADOS_WEAPON);
 
     const removed = removeGeneralPower(sheet, 'Dentes Afiados');
-    expect(bagNames(removed)).not.toContain('Mordida');
+    expect(bagNames(removed)).not.toContain(DENTES_AFIADOS_WEAPON);
   });
 
   it('remover Estilo Desarmado tira o Ataque Desarmado da mochila', () => {
@@ -244,32 +245,40 @@ describe('remover Xamã Místico tira a escola acrescentada (OptionChosen)', () 
   });
 });
 
-describe('item que outra fonte também concede volta à versão dela', () => {
-  it('Gnoll mantém a Mordida racial (1d6) ao remover Dentes Afiados (1d4)', () => {
+describe('mordida da raça e a de Dentes Afiados são armas diferentes', () => {
+  it('Gnoll fica com as duas, e remover o poder tira só a dele', () => {
     const gnoll = generate('Gnoll', 'Guerreiro', [
       SupplementId.TORMENTA20_CORE,
       SupplementId.TORMENTA20_AMEACAS_ARTON,
     ]);
-    const mordida = (sheet: CharacterSheet) =>
+    const mordidas = (sheet: CharacterSheet) =>
       sheet.bag
         .getOrderedEquipments()
-        .filter((item) => item.nome === 'Mordida');
-    expect(mordida(gnoll).map((item) => item.dano)).toEqual(['1d6']);
+        .filter((item) => item.nome.startsWith('Mordida'))
+        .map((item) => `${item.nome} ${item.dano}`)
+        .sort();
+    expect(mordidas(gnoll)).toEqual(['Mordida 1d6']);
 
     const sheet = withGeneralPower(gnoll, tormentaPowers.DENTES_AFIADOS);
-    expect(mordida(sheet).map((item) => item.dano)).toEqual(['1d4']);
+    expect(mordidas(sheet)).toEqual(
+      [`${DENTES_AFIADOS_WEAPON} 1d4`, 'Mordida 1d6'].sort()
+    );
 
     const removed = removeGeneralPower(sheet, 'Dentes Afiados');
-    expect(mordida(removed).map((item) => item.dano)).toEqual(['1d6']);
+    expect(mordidas(removed)).toEqual(['Mordida 1d6']);
   });
 });
 
 describe('itens editados pelo jogador', () => {
-  const editMordida = (sheet: CharacterSheet, patch: Partial<Equipment>) => {
+  const editMordida = (
+    sheet: CharacterSheet,
+    patch: Partial<Equipment>,
+    nome = DENTES_AFIADOS_WEAPON
+  ) => {
     const edited = _.cloneDeep(sheet);
     const equipments = _.cloneDeep(edited.bag.getEquipments());
     equipments.Arma = equipments.Arma.map((item) =>
-      item.nome === 'Mordida' ? { ...item, ...patch } : item
+      item.nome === nome ? { ...item, ...patch } : item
     );
     edited.bag.setEquipments(equipments);
     return recalculateSheet(edited, sheet);
@@ -285,20 +294,21 @@ describe('itens editados pelo jogador', () => {
       ),
       { enchantments: [{ enchantment: 'Formidável' }] }
     );
-    expect(bagNames(sheet)).toContain('Mordida');
+    expect(bagNames(sheet)).toContain(DENTES_AFIADOS_WEAPON);
 
     const removed = removeGeneralPower(sheet, 'Dentes Afiados');
-    expect(bagNames(removed)).not.toContain('Mordida');
+    expect(bagNames(removed)).not.toContain(DENTES_AFIADOS_WEAPON);
   });
 
-  it('Gnoll: a Mordida racial volta no mesmo lugar, com o mesmo id e as edições do jogador', () => {
+  it('Gnoll: a Mordida racial mantém o id e as edições do jogador ao remover o poder', () => {
     const gnoll = generate('Gnoll', 'Guerreiro', [
       SupplementId.TORMENTA20_CORE,
       SupplementId.TORMENTA20_AMEACAS_ARTON,
     ]);
     const sheet = editMordida(
       withGeneralPower(gnoll, tormentaPowers.DENTES_AFIADOS),
-      { customDisplayName: 'Mandíbula' }
+      { customDisplayName: 'Mandíbula' },
+      'Mordida'
     );
     const before = sheet.bag
       .getOrderedEquipments()

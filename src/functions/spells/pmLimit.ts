@@ -4,6 +4,7 @@ import type { Spell } from '../../interfaces/Spells';
 import type { Atributo } from '../../data/systems/tormenta20/atributos';
 import { getClassLevelsMap, getClassSpellPath } from '../multiclass';
 import { getSpellTradition } from './spellTradition';
+import { getCastingLevel } from './teurgiaAplicada';
 
 interface CasterClass {
   level: number;
@@ -25,7 +26,7 @@ function getCasterClasses(sheet: CharacterSheet): CasterClass[] {
     const resolved = getClassSpellPath(sheet, className);
     if (resolved?.spellPath.spellType) {
       result.push({
-        level,
+        level: getCastingLevel(sheet, className, level),
         spellType: resolved.spellPath.spellType,
         // Subtipo chutado não diz se é Inteligência ou Carisma.
         keyAttribute: resolved.subtypeGuessed

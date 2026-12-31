@@ -9,6 +9,7 @@ import {
   CORPO_ABERRANTE_SHEET_BONUSES,
   PELE_CORROMPIDA_SHEET_BONUSES,
 } from './tormentaPowerSheetBonuses';
+import { dentesAfiadosMordida } from './dentesAfiados';
 
 const tormentaPowers: Record<string, GeneralPower> = {
   ANATOMIA_INSANA: {
@@ -230,20 +231,9 @@ const tormentaPowers: Record<string, GeneralPower> = {
         action: {
           type: 'addEquipment',
           equipment: {
-            Arma: [
-              {
-                group: 'Arma',
-                nome: 'Mordida',
-                dano: '1d4',
-                critico: 'x2',
-                tipo: 'Corte',
-                spaces: 0,
-                preco: 0,
-                weaponTags: ['natural'],
-              },
-            ],
+            Arma: [dentesAfiadosMordida],
           },
-          description: 'Mordida pode ser usado como arma.',
+          description: 'Mordida pode ser usada como arma.',
         },
       },
     ],

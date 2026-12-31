@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Typography,
@@ -52,6 +52,7 @@ import {
   getSelectedIntelligenceIncrease,
 } from '@/functions/powers/intelligenceIncreaseSkills';
 import { getCurrentPlateau } from '@/functions/powers/general';
+import { getCreationSpellPath } from '@/functions/wizardRules/creationRequirementSheet';
 import { FAMILIARS } from '@/data/systems/tormenta20/familiars';
 import { ANIMAL_TOTEMS } from '@/data/systems/tormenta20/animalTotems';
 import { getOwnedGeneralPowers, isPowerAvailable } from '@/functions/powers';
@@ -250,6 +251,10 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
   }
 
   // Use actual sheet if provided, otherwise create mock sheet
+  const creationSpellPath = useMemo(
+    () => (actualSheet ? undefined : getCreationSpellPath(classe)),
+    [actualSheet, classe]
+  );
   const sheetForFiltering =
     actualSheet ||
     ({
@@ -262,7 +267,7 @@ const PowerEffectSelectionStep: React.FC<PowerEffectSelectionStepProps> = ({
         abilities: classe.abilities || [],
         // Necessário para filtrar poderes de classe (ex.: origem "Futura Lenda")
         powers: classe.powers || [],
-        spellPath: classe.spellPath,
+        spellPath: creationSpellPath,
         // Necessário para o `isClassOrVariantOf` excluir também a classe base
         // quando o personagem é de uma variante (ex.: Duelista → Bucaneiro)
         isVariant: classe.isVariant,

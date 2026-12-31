@@ -300,13 +300,11 @@ const FeiticeiroLinhagemSelectionStep: React.FC<
                       <MenuItem value=''>
                         <em>Automático (o maior, exceto Carisma)</em>
                       </MenuItem>
-                      {Object.values(Atributo)
-                        .filter((attr) => attr !== Atributo.CARISMA)
-                        .map((attr) => (
-                          <MenuItem key={attr} value={attr}>
-                            {attr}
-                          </MenuItem>
-                        ))}
+                      {Object.values(Atributo).map((attr) => (
+                        <MenuItem key={attr} value={attr}>
+                          {attr}
+                        </MenuItem>
+                      ))}
                     </Select>
                   </FormControl>
                 </Box>

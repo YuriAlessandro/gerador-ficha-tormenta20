@@ -20,7 +20,7 @@ import {
   OriginPower,
 } from '@/interfaces/Poderes';
 import { ClassDescription } from '@/interfaces/Class';
-import { getEffectiveRaceAttrs } from '@/functions/general';
+import { buildCreationRequirementSheet } from '@/functions/wizardRules/creationRequirementSheet';
 import { ORIGIN_POWER_TYPE } from '@/data/systems/tormenta20/powers/originPowers';
 
 type PowerOption = {
@@ -45,6 +45,8 @@ interface OriginSelectionStepProps {
   // chamada, então usá-lo direto aqui faria a lista mudar a cada render.
   cachedItems?: Items[];
   // Attributes for requirement checking
+  /** Base + raça + idade, já somados pelo assistente. */
+  attributeModifiers?: Record<Atributo, number>;
   baseAttributes?: Record<Atributo, number>;
   raceAttributes?: Atributo[];
   race?: Race;
@@ -65,6 +67,7 @@ const OriginSelectionStep: React.FC<OriginSelectionStepProps> = ({
   usedSkills,
   cachedBenefits,
   cachedItems,
+  attributeModifiers,
   baseAttributes,
   raceAttributes,
   race,
@@ -83,59 +86,23 @@ const OriginSelectionStep: React.FC<OriginSelectionStepProps> = ({
   // Build a mock sheet for power requirement checking
   const mockSheetForRequirements = useMemo((): CharacterSheet | null => {
     if (!baseAttributes || !race) return null;
-
-    // Calculate attribute values (base modifier + racial modifiers)
-    const atributos: Record<Atributo, { value: number; mod: number }> = {
-      [Atributo.FORCA]: { value: 0, mod: 0 },
-      [Atributo.DESTREZA]: { value: 0, mod: 0 },
-      [Atributo.CONSTITUICAO]: { value: 0, mod: 0 },
-      [Atributo.INTELIGENCIA]: { value: 0, mod: 0 },
-      [Atributo.SABEDORIA]: { value: 0, mod: 0 },
-      [Atributo.CARISMA]: { value: 0, mod: 0 },
-    };
-
-    // Apply base attribute modifiers
-    Object.entries(baseAttributes).forEach(([attr, modifier]) => {
-      atributos[attr as Atributo].value = modifier;
-      atributos[attr as Atributo].mod = modifier;
+    return buildCreationRequirementSheet({
+      attributeModifiers,
+      baseAttributes,
+      raceAttributes,
+      sexForAttributes,
+      race,
+      classe,
+      usedSkills,
     });
-
-    // Apply racial modifiers
-    getEffectiveRaceAttrs(race, sexForAttributes).forEach((attrMod) => {
-      if (attrMod.attr === 'any') {
-        // Apply to chosen attributes
-        raceAttributes?.forEach((chosenAttr) => {
-          atributos[chosenAttr].value += attrMod.mod;
-          atributos[chosenAttr].mod += attrMod.mod;
-        });
-      } else {
-        atributos[attrMod.attr].value += attrMod.mod;
-        atributos[attrMod.attr].mod += attrMod.mod;
-      }
-    });
-
-    return {
-      atributos,
-      generalPowers: [],
-      classPowers: [],
-      skills: usedSkills,
-      nivel: 1,
-      classe: {
-        name: classe?.name || '',
-        abilities: classe?.abilities || [],
-        proficiencias: classe?.proficiencias || [],
-      },
-      raca: race,
-      spells: [],
-      sheetActionHistory: [],
-    } as unknown as CharacterSheet;
   }, [
+    attributeModifiers,
     baseAttributes,
-    race,
-    sexForAttributes,
     raceAttributes,
-    usedSkills,
+    sexForAttributes,
+    race,
     classe,
+    usedSkills,
   ]);
 
   // Helper to check if a power meets requirements

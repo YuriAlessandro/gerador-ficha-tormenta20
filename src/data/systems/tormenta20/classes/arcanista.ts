@@ -719,7 +719,7 @@ const ARCANISTA: ClassDescription = {
       text: 'Você pode criar pergaminhos, como se tivesse o poder Escrever Pergaminho. Se tiver ambos, seu custo para criar pergaminhos é reduzido à metade.',
       requirements: [
         [
-          { type: RequirementType.TIPO_ARCANISTA, name: 'MAGO' },
+          { type: RequirementType.TIPO_ARCANISTA, name: 'Mago' },
           { type: RequirementType.PERICIA, name: Skill.OFICIO_ESCRIBA },
         ],
       ],

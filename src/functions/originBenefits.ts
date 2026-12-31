@@ -12,7 +12,10 @@ import {
   OriginItemChoices,
   removeGrantedOriginItems,
 } from './originItems';
-import { reverseLearnedAbilityEffects } from './reverseSheetActions';
+import {
+  reverseLearnedAbilityEffects,
+  reverseSheetActionChange,
+} from './reverseSheetActions';
 
 /**
  * Mantém as escolhas de item quando o jogador só editou os benefícios da MESMA
@@ -207,6 +210,107 @@ export function removeOriginBenefits(
 }
 
 /**
+ * Entradas do histórico da cópia de `grantedName` que `ownerName` concedeu.
+ *
+ * Com uma cópia só na ficha, são todas as do nome. Com mais de uma, as que
+ * trazem `grantedBy`; em ficha anterior a esse campo, as vizinhas da entrada da
+ * concessão, que o `applyPower` grava junto dela (antes, no poder de classe;
+ * depois, no geral).
+ */
+function getGrantedCopyEntries(
+  sheet: CharacterSheet,
+  ownerName: string,
+  grantedName: string
+): SheetActionHistoryEntry[] {
+  const history = sheet.sheetActionHistory ?? [];
+  const named = history.filter((entry) => entry.powerName === grantedName);
+  const copies = [
+    ...(sheet.generalPowers ?? []),
+    ...(sheet.classPowers ?? []),
+  ].filter((p) => p.name === grantedName).length;
+  if (copies <= 1) return named;
+
+  const tagged = named.filter((entry) => entry.grantedBy === ownerName);
+  if (tagged.length > 0) return tagged;
+
+  const grantIndex = history.findIndex(
+    (entry) =>
+      entry.powerName === ownerName &&
+      entry.changes.some(
+        (c) =>
+          (c.type === 'PowerAdded' || c.type === 'ClassPowerAdded') &&
+          c.powerName === grantedName
+      )
+  );
+  if (grantIndex < 0) return [];
+  const step = history[grantIndex].changes.some(
+    (c) => c.type === 'ClassPowerAdded'
+  )
+    ? -1
+    : 1;
+  const neighbors: SheetActionHistoryEntry[] = [];
+  for (
+    let i = grantIndex + step;
+    history[i]?.powerName === grantedName;
+    i += step
+  ) {
+    neighbors.push(history[i]);
+  }
+  return neighbors;
+}
+
+/**
+ * Tira UMA cópia do poder que `ownerName` concedeu e reverte as ações dela,
+ * inclusive o que ELE concedeu (Cosmopolita → Cavaleiro Sagrado → Orar).
+ * `path` evita o ciclo de Cavaleiro Sagrado e Paladino do Reino, que concedem
+ * um ao outro.
+ */
+function reverseGrantedCopy(
+  sheet: CharacterSheet,
+  ownerName: string,
+  grantedName: string,
+  path: string[] = []
+): void {
+  const entries = getGrantedCopyEntries(sheet, ownerName, grantedName);
+  const nextPath = [...path, grantedName];
+
+  // Do fim para o começo da cadeia, enquanto as entradas da concessão ainda
+  // estão no histórico.
+  entries.forEach((entry) =>
+    entry.changes.forEach((change) => {
+      if (
+        (change.type === 'PowerAdded' || change.type === 'ClassPowerAdded') &&
+        !nextPath.includes(change.powerName)
+      ) {
+        reverseGrantedCopy(sheet, grantedName, change.powerName, nextPath);
+      }
+    })
+  );
+
+  [...entries].reverse().forEach((entry) =>
+    entry.changes.forEach((change) => {
+      if (change.type === 'PowerAdded' || change.type === 'ClassPowerAdded') {
+        return;
+      }
+      reverseSheetActionChange(sheet, change, grantedName, entries);
+    })
+  );
+  sheet.sheetActionHistory = (sheet.sheetActionHistory ?? []).filter(
+    (entry) => !entries.includes(entry)
+  );
+
+  const dropOne = <T extends { name: string }>(powers: T[] = []): T[] => {
+    const index = powers.map((p) => p.name).lastIndexOf(grantedName);
+    return powers.filter((_p, i) => i !== index);
+  };
+  if ((sheet.classPowers ?? []).some((p) => p.name === grantedName)) {
+    sheet.classPowers = dropOne(sheet.classPowers);
+  } else {
+    sheet.generalPowers = dropOne(sheet.generalPowers);
+  }
+}
+
+/**
  * Zera a escolha de um poder de origem para que ela possa ser refeita.
  *
  * Existe porque "trocar o poder escolhido" (Cosmopolita, uma vez por aventura;
@@ -228,7 +332,15 @@ export function removeOriginBenefits(
  */
 export function resetOriginPowerChoice(
   sheet: CharacterSheet,
-  power: OriginPower
+  power: OriginPower,
+  options: {
+    /**
+     * Desfaz também o que o poder concedido aplicou (as magias do Conhecimento
+     * Mágico), sem tocar em outra cópia dele na ficha. Só para quem reaplica a
+     * escolha com as respostas do poder novo.
+     */
+    reverseGranted?: boolean;
+  } = {}
 ): void {
   const grantedGeneral = new Set<string>();
   const grantedClass = new Set<string>();
@@ -243,12 +355,16 @@ export function resetOriginPowerChoice(
       })
     );
 
-  if (grantedGeneral.size > 0) {
+  if (options.reverseGranted) {
+    [...grantedGeneral, ...grantedClass].forEach((name) =>
+      reverseGrantedCopy(sheet, power.name, name)
+    );
+  } else if (grantedGeneral.size > 0) {
     sheet.generalPowers = (sheet.generalPowers ?? []).filter(
       (p) => !grantedGeneral.has(p.name)
     );
   }
-  if (grantedClass.size > 0) {
+  if (!options.reverseGranted && grantedClass.size > 0) {
     sheet.classPowers = (sheet.classPowers ?? []).filter(
       (p) => !grantedClass.has(p.name)
     );

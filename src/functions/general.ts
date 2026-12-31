@@ -201,6 +201,8 @@ import {
   getBaseAbilitiesForLevelUp,
   resolveClassSetup,
   getHighestSpellCircle,
+  calculateMulticlassPV,
+  getHpAttribute,
 } from './multiclass';
 import {
   LEARNED_CLASS_ABILITY_LEVEL,
@@ -1807,6 +1809,13 @@ export interface ApplyPowerOptions {
    * duas instâncias do poder e uma escolha gravada).
    */
   pendingRepeatChoice?: boolean;
+  /**
+   * Respostas dos poderes que este concede, pelo nome do poder CONCEDIDO (a
+   * convenção de `getGrantedPowerRequirements`). Presente = concessão nova: o
+   * poder concedido é aplicado mesmo que a ficha já tenha outra cópia dele.
+   * Ausente = o concedido recebe as seleções do próprio poder.
+   */
+  grantedSelections?: ManualPowerSelections;
 }
 
 export const applyPower = (
@@ -1823,6 +1832,30 @@ export const applyPower = (
 ): [CharacterSheet, SubStep[]] => {
   const sheet = _.cloneDeep(_sheet);
   const subSteps: SubStep[] = [];
+
+  /**
+   * Aplica em `sheet` o poder que este acabou de conceder e carimba as entradas
+   * dele no histórico com quem concedeu.
+   */
+  const applyGrantedPower = (
+    granted: Parameters<typeof applyPower>[1]
+  ): SubStep[] => {
+    const recorded = sheet.sheetActionHistory.length;
+    const grantedSelections = applyOptions?.grantedSelections;
+    // eslint-disable-next-line @typescript-eslint/no-use-before-define
+    const [updatedSheet, nestedSubSteps] = grantedSelections
+      ? applyPower(sheet, granted, grantedSelections[granted.name], true, {
+          grantedSelections,
+        })
+      : applyPower(sheet, granted, manualSelections);
+    Object.assign(sheet, updatedSheet);
+    sheet.sheetActionHistory = sheet.sheetActionHistory.map((entry, index) =>
+      index >= recorded && entry.powerName === granted.name && !entry.grantedBy
+        ? { ...entry, grantedBy: powerOrAbility.name }
+        : entry
+    );
+    return nestedSubSteps;
+  };
 
   /**
    * Poder escolhido várias vezes (Companheiro Animal, Mascote) com uma
@@ -2552,13 +2585,7 @@ export const applyPower = (
           // Apply the picked power's sheetActions (e.g., learnSpell in Prática Arcana)
           // Pass the same manual selections so nested requirements (spells) are honored
           if (power.sheetActions && power.sheetActions.length > 0) {
-            const [updatedSheet, nestedSubSteps] = applyPower(
-              sheet,
-              power,
-              manualSelections
-            );
-            Object.assign(sheet, updatedSheet);
-            subSteps.push(...nestedSubSteps);
+            subSteps.push(...applyGrantedPower(power));
           }
         });
       } else if (sheetAction.action.type === 'learnSpell') {
@@ -3431,13 +3458,7 @@ export const applyPower = (
 
           // Apply the selected power's sheetActions and sheetBonuses
           if (selectedPower.sheetActions || selectedPower.sheetBonuses) {
-            const [updatedSheet, powerSubSteps] = applyPower(
-              sheet,
-              selectedPower,
-              manualSelections
-            );
-            // Update sheet reference with changes from applying the power
-            Object.assign(sheet, updatedSheet);
+            const powerSubSteps = applyGrantedPower(selectedPower);
             // Add substeps from the power application with proper context
             powerSubSteps.forEach((subStep) => {
               subSteps.push({
@@ -3928,7 +3949,9 @@ export const applyPower = (
                 name: powerOrAbility.name,
                 sheetActions: chosen.sheetActions,
               },
-              manualSelections
+              manualSelections,
+              undefined,
+              { grantedSelections: applyOptions?.grantedSelections }
             );
             Object.assign(sheet, updatedSheet);
             subSteps.push(...nestedSubSteps);
@@ -4105,16 +4128,12 @@ export const applyPower = (
       } else if (bonus.target.type === 'HPAttributeReplacement') {
         // Special handling for HP attribute replacement
         const { newAttribute } = bonus.target;
-        const baseHp = sheet.classe.pv;
-        const attributeBonus =
-          sheet.atributos[newAttribute].value * sheet.nivel;
-
         const oldPv = sheet.pv;
-        sheet.pv = baseHp + attributeBonus;
+        sheet.pv = calculateMulticlassPV(sheet, newAttribute);
 
         subSteps.push({
           name: sourceName,
-          value: `Troca cálculo de PV de Constituição para ${newAttribute}: ${baseHp} + ${sheet.atributos[newAttribute].value} × ${sheet.nivel} = ${sheet.pv} (era ${oldPv})`,
+          value: `Troca cálculo de PV de Constituição para ${newAttribute}: ${sheet.pv} (era ${oldPv})`,
         });
       } else if (bonus.target.type === 'Proficiency') {
         const { proficiency } = bonus.target;
@@ -4625,14 +4644,7 @@ function levelUp(
   updatedSheet.nivel += 1;
 
   // Check if there's an HP attribute replacement (Dom da Esperança)
-  const hpReplacement = updatedSheet.sheetBonuses.find(
-    (bonus) => bonus.target.type === 'HPAttributeReplacement'
-  );
-
-  let hpAttribute = Atributo.CONSTITUICAO;
-  if (hpReplacement && hpReplacement.target.type === 'HPAttributeReplacement') {
-    hpAttribute = hpReplacement.target.newAttribute;
-  }
+  const hpAttribute = getHpAttribute(updatedSheet);
 
   let addPv =
     updatedSheet.classe.addpv + updatedSheet.atributos[hpAttribute].value;
@@ -5006,11 +5018,15 @@ export function applyManualLevelUp(
         // sem `powers` o `applyPower` sortearia um poder em silêncio.
         if (!originPower || !powerSelections.powers?.length) return;
 
-        resetOriginPowerChoice(updatedSheet, originPower);
+        resetOriginPowerChoice(updatedSheet, originPower, {
+          reverseGranted: true,
+        });
         const [swapped, swapSubSteps] = applyPower(
           updatedSheet,
           originPower,
-          powerSelections
+          powerSelections,
+          undefined,
+          { grantedSelections: selections.originPowerSwaps }
         );
         updatedSheet = swapped;
         if (swapSubSteps.length > 0) {
@@ -5090,14 +5106,7 @@ export function applyManualLevelUp(
   const activeClassForCalc = selectedClassDesc || updatedSheet.classe;
 
   // Check if there's an HP attribute replacement (Dom da Esperança)
-  const hpReplacement = updatedSheet.sheetBonuses.find(
-    (bonus) => bonus.target.type === 'HPAttributeReplacement'
-  );
-
-  let hpAttribute = Atributo.CONSTITUICAO;
-  if (hpReplacement && hpReplacement.target.type === 'HPAttributeReplacement') {
-    hpAttribute = hpReplacement.target.newAttribute;
-  }
+  const hpAttribute = getHpAttribute(updatedSheet);
 
   // PV: always use addpv (subsequent level PV) from selected class
   let addPv =

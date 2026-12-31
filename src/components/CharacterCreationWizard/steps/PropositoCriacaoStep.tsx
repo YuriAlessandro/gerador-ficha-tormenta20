@@ -22,11 +22,13 @@ import { dataRegistry } from '@/data/registry';
 import { SupplementId } from '@/types/supplement.types';
 import Skill from '@/interfaces/Skills';
 import { normalizeSearch } from '@/functions/stringUtils';
-import { getEffectiveRaceAttrs } from '@/functions/general';
+import { buildCreationRequirementSheet } from '@/functions/wizardRules/creationRequirementSheet';
 
 interface PropositoCriacaoStepProps {
   selectedPower?: GeneralPower;
   onChange: (power: GeneralPower | undefined) => void;
+  /** Base + raça + idade, já somados pelo assistente. */
+  attributeModifiers?: Record<Atributo, number>;
   baseAttributes?: Record<Atributo, number>;
   raceAttributes?: Atributo[];
   race?: Race;
@@ -82,6 +84,7 @@ const POWER_TYPE_LABELS: Record<string, string> = {
 const PropositoCriacaoStep: React.FC<PropositoCriacaoStepProps> = ({
   selectedPower,
   onChange,
+  attributeModifiers,
   baseAttributes,
   raceAttributes,
   race,
@@ -98,62 +101,26 @@ const PropositoCriacaoStep: React.FC<PropositoCriacaoStepProps> = ({
   // Build a mock sheet for power requirement checking
   const mockSheet = useMemo((): CharacterSheet | null => {
     if (!baseAttributes || !race) return null;
-
-    const atributos: Record<Atributo, { value: number; mod: number }> = {
-      [Atributo.FORCA]: { value: 0, mod: 0 },
-      [Atributo.DESTREZA]: { value: 0, mod: 0 },
-      [Atributo.CONSTITUICAO]: { value: 0, mod: 0 },
-      [Atributo.INTELIGENCIA]: { value: 0, mod: 0 },
-      [Atributo.SABEDORIA]: { value: 0, mod: 0 },
-      [Atributo.CARISMA]: { value: 0, mod: 0 },
-    };
-
-    Object.entries(baseAttributes).forEach(([attr, modifier]) => {
-      atributos[attr as Atributo].value = modifier;
-      atributos[attr as Atributo].mod = modifier;
+    return buildCreationRequirementSheet({
+      attributeModifiers,
+      baseAttributes,
+      raceAttributes,
+      sexForAttributes,
+      race,
+      classe,
+      usedSkills,
+      deity,
+      secondaryDeityName,
+      deityPowers,
     });
-
-    getEffectiveRaceAttrs(race, sexForAttributes).forEach((attrMod) => {
-      if (attrMod.attr === 'any') {
-        raceAttributes?.forEach((chosenAttr) => {
-          atributos[chosenAttr].value += attrMod.mod;
-          atributos[chosenAttr].mod += attrMod.mod;
-        });
-      } else {
-        atributos[attrMod.attr].value += attrMod.mod;
-        atributos[attrMod.attr].mod += attrMod.mod;
-      }
-    });
-
-    return {
-      atributos,
-      generalPowers: [],
-      classPowers: [],
-      skills: usedSkills,
-      nivel: 1,
-      classe: {
-        name: classe?.name || '',
-        abilities: classe?.abilities || [],
-        proficiencias: classe?.proficiencias || [],
-      },
-      raca: race,
-      spells: [],
-      sheetActionHistory: [],
-      devoto: deity
-        ? {
-            divindade: deity,
-            divindadeSecundaria: secondaryDeityName,
-            poderes: deityPowers ?? [],
-          }
-        : undefined,
-    } as unknown as CharacterSheet;
   }, [
+    attributeModifiers,
     baseAttributes,
-    race,
-    sexForAttributes,
     raceAttributes,
-    usedSkills,
+    sexForAttributes,
+    race,
     classe,
+    usedSkills,
     deity,
     secondaryDeityName,
     deityPowers,
