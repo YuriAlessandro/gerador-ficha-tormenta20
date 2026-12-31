@@ -8,6 +8,7 @@ import {
 import Skill from '../../../../interfaces/Skills';
 import { spellsCircle1, spellsCircle2 } from '../magias/generalSpells';
 import { Atributo } from '../atributos';
+import { skillAttributeSwap } from './skillAttributeSwap';
 
 const GRANTED_POWERS: Record<grantedPowers, GeneralPower> = {
   AFINIDADE_COM_A_TORMENTA: {
@@ -538,6 +539,14 @@ const GRANTED_POWERS: Record<grantedPowers, GeneralPower> = {
       'Você pode usar Sabedoria para Guerra (em vez de Inteligência). Além disso, em combate, pode gastar 2 PM para substituir um teste de perícia (exceto testes de ataque) por um teste de Guerra.',
     type: GeneralPowerType.CONCEDIDOS,
     requirements: [[{ type: RequirementType.DEVOTO, name: 'Arsenal' }]],
+    sheetBonuses: [
+      skillAttributeSwap(
+        'Fé Guerreira',
+        Skill.GUERRA,
+        Atributo.SABEDORIA,
+        Atributo.INTELIGENCIA
+      ),
+    ],
   },
   FORMA_DE_MACACO: {
     name: 'Forma de Macaco',

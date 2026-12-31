@@ -111,6 +111,26 @@ function substituteInBonus(
     changed = true;
   }
 
+  // Condição que compara o atributo ("usa Sabedoria se for maior"). Trocada por
+  // cópia: o objeto da condição pode ser o do catálogo.
+  if (bonus.condition) {
+    const usesFrom = bonus.condition.clauses.some(
+      (clause) =>
+        clause.kind === 'attributeCompare' && clause.attribute === rule.from
+    );
+    if (usesFrom) {
+      bonus.condition = {
+        ...bonus.condition,
+        clauses: bonus.condition.clauses.map((clause) =>
+          clause.kind === 'attributeCompare' && clause.attribute === rule.from
+            ? { ...clause, attribute: rule.to }
+            : clause
+        ),
+      };
+      changed = true;
+    }
+  }
+
   // `target.type === 'Attribute'` NÃO entra: isso é "+2 em Sabedoria", um bônus
   // AO atributo, não um efeito BASEADO nele. Trocar viraria "+2 em Carisma".
 

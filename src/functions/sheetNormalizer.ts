@@ -41,6 +41,9 @@ import { applyAcuidadeComArma } from './powers/acuidadeComArma';
 import SATIRO, {
   SATIRO_REFRESHED_ABILITIES,
 } from '../data/systems/tormenta20/herois-de-arton/races/satiro';
+import EIRADAAN from '../data/systems/tormenta20/herois-de-arton/races/eiradaan';
+import { MAGIA_INSTINTIVA } from './spells/keyAttribute';
+import { getDistinctionById } from '../premium/data/distinctions';
 import { getComplicationByName } from '../premium/data/complications';
 import { getAgeBracket } from '../premium/data/ageBrackets';
 import { getAgeComplicationByName } from '../premium/data/ageComplications';
@@ -150,6 +153,8 @@ const REFRESHED_POWER_BONUSES_BY_NAME = new Map<string, SheetBonus[]>([
   ['Mago Vermelho', MAGO_VERMELHO_SHEET_BONUSES],
   ['Citadino', CITADINO_SHEET_BONUSES],
   ['Herói dos Sete Instrumentos', HEROI_DOS_SETE_INSTRUMENTOS_SHEET_BONUSES],
+  // Recebido fora da devoção (Linhagem Abençoada): mora em `generalPowers`.
+  ['Fé Guerreira', GRANTED_POWERS.FE_GUERREIRA.sheetBonuses ?? []],
 ]);
 
 function refreshPowerBonuses<
@@ -259,6 +264,29 @@ function refreshSatiroAbility<
     sheetActions: _.cloneDeep(current.sheetActions),
     sheetBonuses: _.cloneDeep(current.sheetBonuses),
   };
+}
+
+/** Magia Instintiva (Eiradaan): Sabedoria em Misticismo era só texto. */
+function refreshEiradaanAbility<
+  T extends { name: string; sheetBonuses?: SheetBonus[] }
+>(entry: T): T {
+  if (entry.name !== MAGIA_INSTINTIVA) return entry;
+  const current = EIRADAAN.abilities.find((a) => a.name === entry.name);
+  return { ...entry, sheetBonuses: _.cloneDeep(current?.sheetBonuses) };
+}
+
+/**
+ * Poderes de distinção guardam a cópia de quando foram escolhidos. O catálogo
+ * manda nos bônus: a automação nova (Cavaleiro Rústico) alcança a ficha salva.
+ */
+function refreshDistinctionPower(power: GeneralPower): GeneralPower {
+  if (power.type !== GeneralPowerType.DISTINCAO || !power.distinctionId)
+    return power;
+  const current = getDistinctionById(power.distinctionId)?.powers.find(
+    (p) => p.name === power.name
+  );
+  if (!current?.sheetBonuses) return power;
+  return { ...power, sheetBonuses: _.cloneDeep(current.sheetBonuses) };
 }
 
 function refreshDescription<T extends { name: string; description?: string }>(
@@ -613,6 +641,7 @@ function sanitizeSheetElements(sheet: CharacterSheet): void {
   sheet.generalPowers = sheet.generalPowers
     .filter((p) => p && typeof p.name === 'string')
     .map(refreshPowerBonuses)
+    .map(refreshDistinctionPower)
     .map(refreshDescription)
     .map(refreshCharismaExemption);
   if (sheet.classPowers) {
@@ -732,6 +761,10 @@ function sanitizeSheetElements(sheet: CharacterSheet): void {
           ? refreshDuendePresente(power)
           : power
       );
+    }
+
+    if (sheet.raca.name === EIRADAAN.name) {
+      sheet.raca.abilities = sheet.raca.abilities.map(refreshEiradaanAbility);
     }
 
     if (sheet.raca.name === 'Sátiro') {

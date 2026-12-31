@@ -4,6 +4,7 @@ import CharacterSheet, {
   SheetChangeSource,
 } from '../../interfaces/CharacterSheet';
 import Skill from '../../interfaces/Skills';
+import { getPrimaryKeyAttribute } from '../spells/keyAttribute';
 
 /**
  * Bônus mecânicos por familiar (Tormenta20, p. 38). Compartilhado pelo poder
@@ -41,7 +42,7 @@ export const buildFamiliarSheetBonuses = (
   // Por ser opcional ("você pode usar"), só troca quando for benéfico.
   if (familiarKey === 'RATO') {
     const keyAttr =
-      sheet.classe.spellPath?.keyAttribute ??
+      getPrimaryKeyAttribute(sheet) ??
       sheet.overrideKeyAttribute ??
       Atributo.CARISMA;
     if (

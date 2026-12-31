@@ -49,7 +49,10 @@ import {
   getDerivedSpellsNotice,
 } from '@/functions/spells/derivedSpells';
 import { buildUsurparCastCheck } from '@/functions/spells/usurpar';
-import { getSpellDCBonus } from '@/functions/spells/spellDC';
+import {
+  getSheetSpellKeyAttribute,
+  getSpellDCBonus,
+} from '@/functions/spells/spellDC';
 import { getPoderCapturadoDefinition } from '@/functions/powers/poderCapturadoEffects';
 import {
   hasEditableRaceChoice,
@@ -1539,6 +1542,7 @@ const Result: React.FC<ResultProps> = (props) => {
               keyAttribute: newAttr,
             },
           },
+          manualKeyAttribute: true,
         };
       } else {
         updatedSheet = {
@@ -2281,10 +2285,7 @@ const Result: React.FC<ResultProps> = (props) => {
   // const uniqueGeneralPowers = filterUnique(generalPowers);
   // const uniqueClassPowers = filterUnique(classPowers);
 
-  const effectiveKeyAttribute =
-    classe.spellPath?.keyAttribute ??
-    currentSheet.overrideKeyAttribute ??
-    Atributo.SABEDORIA;
+  const effectiveKeyAttribute = getSheetSpellKeyAttribute(currentSheet);
   // EFETIVO: a CD de magia é `10 + ½ nível + mod do atributo-chave`, e em RAW um
   // bônus temporário no atributo-chave (Mente Divina) SOBE a CD. Este era o
   // buraco principal do modelo antigo, que só cascateava nas perícias.

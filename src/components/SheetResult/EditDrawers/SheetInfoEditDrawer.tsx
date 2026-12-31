@@ -35,6 +35,7 @@ import CharacterSheet, {
   ClassLevelEntry,
   Step,
   SubStep,
+  SheetBonus,
 } from '@/interfaces/CharacterSheet';
 import { AttributeVariant } from '@/interfaces/Race';
 import { dataRegistry } from '@/data/registry';
@@ -51,7 +52,10 @@ import {
   applyManualLevelUp,
   applyMaxPointsGainToCurrent,
 } from '@/functions/general';
-import { getTradicaoPerdidaPmCap } from '@/functions/powers/general';
+import {
+  getSheetKeyAttribute,
+  getSpellcastingPmOverride,
+} from '@/functions/spells/keyAttribute';
 import getNameSuggestions from '@/functions/nameSuggestions';
 import {
   getAgeAttributeTotalsDelta,
@@ -333,32 +337,6 @@ const isDuendeConfigChanged = (
       editedData.duendeBonusAttributes ?? [],
       getSeedDuendeBonusAttributes(sheet)
     ));
-
-// Override de PM da Tradição Perdida para os previews/breakdown do drawer: quando
-// o bônus é a contribuição do atributo-chave da classe (spellKeyAttr) e há um
-// atributo de PM escolhido, troca o valor pelo atributo escolhido (limitado por
-// patamar). Espelha a lógica do motor (getTradicaoPerdidaPmValue), mas recebe
-// nível/atributos explícitos para refletir edições ao vivo. Só se aplica ao alvo
-// PM (chamado apenas nos cálculos de PM), preservando o uso de spellKeyAttr em PV.
-const applyTradicaoPerdidaPmOverride = (
-  modifier: { type: string; attribute?: string },
-  level: number,
-  attributes: CharacterAttributes,
-  pmAttribute: Atributo | undefined,
-  fallback: number
-): number => {
-  if (
-    modifier.type === 'SpecialAttribute' &&
-    modifier.attribute === 'spellKeyAttr' &&
-    pmAttribute
-  ) {
-    return Math.min(
-      attributes[pmAttribute]?.value ?? 0,
-      getTradicaoPerdidaPmCap(level)
-    );
-  }
-  return fallback;
-};
 
 const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
   open,
@@ -902,6 +880,28 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
     return 0;
   };
 
+  // Atributo-chave com os atributos em edição (Magia Instintiva compara valores).
+  const keyAttributeWith = (atributos: CharacterAttributes) =>
+    getSheetKeyAttribute({ ...sheet, atributos });
+
+  // Espelha a parcela de PM do motor, com nível e atributos em edição.
+  const calculatePmBonus = (
+    bonus: SheetBonus,
+    nivel: number,
+    atributos: CharacterAttributes,
+    tradicaoPerdidaPmAttribute: Atributo | undefined
+  ): number =>
+    getSpellcastingPmOverride(
+      { ...sheet, nivel, atributos, tradicaoPerdidaPmAttribute },
+      bonus
+    ) ??
+    calculateBonusValue(
+      bonus.modifier,
+      nivel,
+      atributos,
+      keyAttributeWith(atributos)
+    );
+
   const recalculatePV = (
     level: number,
     className: string,
@@ -929,7 +929,7 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
         bonus.modifier,
         level,
         attributes,
-        sheet.classe.spellPath?.keyAttribute
+        keyAttributeWith(attributes)
       );
       total += bonusValue;
     });
@@ -947,10 +947,6 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
     const classData = CLASSES.find((c) => c.name === className);
     if (!classData) return sheet.pm;
 
-    // Use sheet.classe.spellPath for the key attribute (set during character creation)
-    // classData.spellPath is undefined for classes like Arcanista that configure it in setup()
-    const { spellPath } = sheet.classe;
-
     // PM base = classe.pm + (classe.addpm * (level - 1))
     // Note: Key attribute bonus (INT/CAR/SAB) is NOT added here - it comes from
     // class abilities (e.g., "Magias") via sheetBonuses to avoid double-counting
@@ -963,18 +959,11 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
       (bonus) => bonus.target.type === 'PM'
     );
     pmBonuses.forEach((bonus) => {
-      const bonusValue = calculateBonusValue(
-        bonus.modifier,
+      total += calculatePmBonus(
+        bonus,
         level,
         attributes,
-        spellPath?.keyAttribute
-      );
-      total += applyTradicaoPerdidaPmOverride(
-        bonus.modifier,
-        level,
-        attributes,
-        editedData.tradicaoPerdidaPmAttribute,
-        bonusValue
+        editedData.tradicaoPerdidaPmAttribute
       );
     });
 
@@ -1672,6 +1661,8 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
       const newClass = CLASSES.find((c) => c.name === editedData.className);
       if (newClass) {
         updates.classe = newClass;
+        // O atributo-chave escolhido à mão era da classe anterior.
+        updates.manualKeyAttribute = undefined;
         // Recalculate PV and PM for the new class
         updates.pv = recalculatePV(
           editedData.nivel,
@@ -2227,7 +2218,7 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
           b.modifier,
           sheet.nivel,
           sheet.atributos,
-          sheet.classe.spellPath?.keyAttribute
+          keyAttributeWith(sheet.atributos)
         );
         if (value !== 0) {
           let sourceName = 'Desconhecido';
@@ -2266,7 +2257,7 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
         b.modifier,
         editedData.nivel,
         editedData.attributes,
-        sheet.classe.spellPath?.keyAttribute
+        keyAttributeWith(editedData.attributes)
       );
       let sourceName = 'Desconhecido';
       if (b.source?.type === 'power') {
@@ -2316,7 +2307,6 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
   // Generate PM calculation formula string
   const getPMCalculationFormula = () => {
     if (sheetIsMulticlass && sheet.classLevels) {
-      const { spellPath } = sheet.classe;
       const lines: string[] = [];
       const classLevelCounters = new Map<string, number>();
       let runningTotal = 0;
@@ -2342,17 +2332,11 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
         (b) => b.target.type === 'PM'
       );
       pmBonuses.forEach((b) => {
-        const value = applyTradicaoPerdidaPmOverride(
-          b.modifier,
+        const value = calculatePmBonus(
+          b,
           sheet.nivel,
           sheet.atributos,
-          sheet.tradicaoPerdidaPmAttribute,
-          calculateBonusValue(
-            b.modifier,
-            sheet.nivel,
-            sheet.atributos,
-            spellPath?.keyAttribute
-          )
+          sheet.tradicaoPerdidaPmAttribute
         );
         if (value !== 0) {
           let sourceName = 'Desconhecido';
@@ -2383,10 +2367,6 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
     const classData = CLASSES.find((c) => c.name === editedData.className);
     if (!classData) return '';
 
-    // Use sheet.classe.spellPath for the key attribute (set during character creation)
-    // classData.spellPath is undefined for classes like Arcanista that configure it in setup()
-    const { spellPath } = sheet.classe;
-
     // PM base = classe.pm + (classe.addpm * (level - 1))
     // Note: Key attribute bonus (INT/CAR/SAB) is NOT added here - it comes from
     // class abilities (e.g., "Magias") via sheetBonuses to avoid double-counting
@@ -2398,17 +2378,11 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
     // Calculate power bonuses (this is where key attribute bonus comes from)
     const pmBonuses = sheet.sheetBonuses.filter((b) => b.target.type === 'PM');
     const powerBonusDetails = pmBonuses.map((b) => {
-      const value = applyTradicaoPerdidaPmOverride(
-        b.modifier,
+      const value = calculatePmBonus(
+        b,
         editedData.nivel,
         editedData.attributes,
-        editedData.tradicaoPerdidaPmAttribute,
-        calculateBonusValue(
-          b.modifier,
-          editedData.nivel,
-          editedData.attributes,
-          spellPath?.keyAttribute
-        )
+        editedData.tradicaoPerdidaPmAttribute
       );
       let sourceName = 'Desconhecido';
       if (b.source?.type === 'power') {

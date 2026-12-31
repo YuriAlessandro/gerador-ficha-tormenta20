@@ -455,6 +455,7 @@ const ARCANISTA: ClassDescription = {
             type: 'learnAnySpellFromHighestCircle',
             pick: 2,
             allowedType: 'Arcane',
+            includeCrossTradition: true,
           },
         },
       ],

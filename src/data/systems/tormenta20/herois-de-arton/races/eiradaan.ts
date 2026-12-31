@@ -1,5 +1,7 @@
 import Race from '../../../../../interfaces/Race';
+import Skill from '../../../../../interfaces/Skills';
 import { Atributo } from '../../atributos';
+import { skillAttributeSwap } from '../../powers/skillAttributeSwap';
 
 const EIRADAAN: Race = {
   name: 'Eiradaan',
@@ -27,6 +29,16 @@ const EIRADAAN: Race = {
       description:
         'Você pode usar Sabedoria no lugar de seu atributo-chave de magias arcanas e Misticismo. Além disso, quando lança uma magia, você recebe +1 PM para gastar em seus aprimoramentos (não cumulativo com outros efeitos que fornecem PM para aprimoramentos, como bolsa de pó).',
       spellModifiers: [{ effect: { type: 'AprimoramentoPm', value: 1 } }],
+      // O atributo-chave das magias (PM e CD) é resolvido em
+      // `functions/spells/keyAttribute.ts`.
+      sheetBonuses: [
+        skillAttributeSwap(
+          'Magia Instintiva',
+          Skill.MISTICISMO,
+          Atributo.SABEDORIA,
+          Atributo.INTELIGENCIA
+        ),
+      ],
     },
     {
       name: 'Sentidos Místicos',

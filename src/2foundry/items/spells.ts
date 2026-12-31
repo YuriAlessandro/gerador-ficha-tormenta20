@@ -9,6 +9,7 @@ import {
   getSpellDisplayPmCost,
   resolveSpellCast,
 } from '../../functions/spells/modifiers';
+import { getSheetKeyAttribute } from '../../functions/spells/keyAttribute';
 import { getSpellDCBonus } from '../../functions/spells/spellDC';
 import { getSpellDisplayName } from '../../functions/spells/spellDisplayName';
 import { getSpellTradition } from '../../functions/spells/spellTradition';
@@ -40,13 +41,7 @@ import {
 export function getSpellKeyAttribute(
   sheet: CharacterSheet
 ): Atributo | undefined {
-  const fromClass = sheet.classe.spellPath?.keyAttribute;
-  if (fromClass) return fromClass;
-
-  const multiclass = Object.values(sheet.multiclassSpellPaths ?? {});
-  if (multiclass.length > 0) return multiclass[0].keyAttribute;
-
-  return sheet.overrideKeyAttribute;
+  return getSheetKeyAttribute(sheet);
 }
 
 /** Rolagens da ficha → `system.rolls` (chave única por item, partes de 3). */

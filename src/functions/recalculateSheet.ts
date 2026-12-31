@@ -99,6 +99,10 @@ import {
 } from './proficiencies';
 import { applyAttributeSubstitution } from './powers/attributeSubstitution';
 import {
+  getSheetKeyAttribute,
+  getSpellcastingPmOverride,
+} from './spells/keyAttribute';
+import {
   sanitizeCustomItemBonuses,
   sanitizeCustomPowerBonuses,
   stampCustomPowerSource,
@@ -112,11 +116,7 @@ import {
   weaponMatchesScope,
   WeaponBonusScope,
 } from './weaponBonusScope';
-import {
-  getTradicaoPerdidaPmValue,
-  isClassSpellcastingPmBonus,
-  getDeusMenorPmBonus,
-} from './powers/general';
+import { getDeusMenorPmBonus } from './powers/general';
 import { applyItemEnhancements } from './itemEnhancements/applyEnhancements';
 import {
   dedupeHolySymbolBonuses,
@@ -355,17 +355,7 @@ export const calculateBonusValue = (
   }
   if (bonus.type === 'SpecialAttribute') {
     if (bonus.attribute === 'spellKeyAttr') {
-      let attr = sheet.classe.spellPath?.keyAttribute;
-
-      // Multiclass fallback: if primary class has no spellPath, check secondary
-      if (!attr && sheet.multiclassSpellPaths) {
-        const spellPathEntries = Object.values(sheet.multiclassSpellPaths);
-        if (spellPathEntries.length > 0) {
-          attr = spellPathEntries[0].keyAttribute;
-        }
-      }
-
-      return attrMod(attr || sheet.overrideKeyAttribute || Atributo.CARISMA);
+      return attrMod(getSheetKeyAttribute(sheet) || Atributo.CARISMA);
     }
   }
   if (bonus.type === 'LevelCalc' && bonus.formula) {
@@ -1051,7 +1041,10 @@ function recalculateCompleteSkills(sheet: CharacterSheet): CharacterSheet {
         ...skill,
         // Cura linhas salvas sem atributo-chave (criadas por bônus antes de a
         // perícia existir na ficha).
-        modAttr: skillAttr,
+        // Trocado por poder: volta ao padrão, e o Step 8 reaplica se o poder
+        // ainda valer.
+        modAttr: skill.modAttrFromPower ? getSkillAttr(skill.name) : skillAttr,
+        modAttrFromPower: undefined,
         halfLevel: Math.floor(updatedSheet.nivel / 2),
         training: finalTraining,
         others: baseOthers + (skill.manualOthers ?? 0),
@@ -2436,6 +2429,7 @@ export function recalculateSheet(
   const debugBasePM = updatedSheet.classe.pm || 0;
   const debugAddPMPerLevel =
     updatedSheet.customPMPerLevel ?? updatedSheet.classe.addpm ?? 0;
+  const debugKeyAttribute = getSheetKeyAttribute(updatedSheet);
   const pmDebug = {
     initialPM: updatedSheet.pm, // After reset with level progression and bonus
     classeBasePM: debugBasePM,
@@ -2449,10 +2443,9 @@ export function recalculateSheet(
       CAR: updatedSheet.atributos.Carisma?.value || 0,
       SAB: updatedSheet.atributos.Sabedoria?.value || 0,
     },
-    spellKeyAttr: updatedSheet.classe.spellPath?.keyAttribute || 'N/A',
-    spellKeyAttrMod: updatedSheet.classe.spellPath?.keyAttribute
-      ? updatedSheet.atributos[updatedSheet.classe.spellPath.keyAttribute]
-          ?.value || 0
+    spellKeyAttr: debugKeyAttribute || 'N/A',
+    spellKeyAttrMod: debugKeyAttribute
+      ? updatedSheet.atributos[debugKeyAttribute]?.value || 0
       : 0,
     bonuses: [] as Array<{
       source: string;
@@ -2493,13 +2486,10 @@ export function recalculateSheet(
         !options?.skipPMRecalc &&
         !hasManualMaxPM
       ) {
-        // Tradição Perdida: substitui a contribuição do atributo-chave da
-        // classe (habilidade "Magias") no total de PM pelo atributo escolhido
-        // no poder (limitado por patamar). Fora desse caso, usa o valor normal.
-        const tradicaoPerdidaPm = isClassSpellcastingPmBonus(bonus)
-          ? getTradicaoPerdidaPmValue(updatedSheet)
-          : null;
-        const pmValue = tradicaoPerdidaPm ?? bonusValue;
+        // Tradição Perdida e Magia Instintiva: trocam o atributo da parcela
+        // "Magias". Fora desses casos, usa o valor normal.
+        const pmValue =
+          getSpellcastingPmOverride(updatedSheet, bonus) ?? bonusValue;
 
         const pmBefore = updatedSheet.pm;
         updatedSheet.pm += pmValue;
@@ -2592,6 +2582,7 @@ export function recalculateSheet(
                 return {
                   ...skill,
                   modAttr: attribute,
+                  modAttrFromPower: true,
                 };
               }
               return skill;
