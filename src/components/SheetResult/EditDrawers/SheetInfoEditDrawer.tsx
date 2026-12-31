@@ -125,6 +125,7 @@ import {
   isMulticlass,
   getMulticlassDisplayName,
   calculateMulticlassPV,
+  getHpAttribute,
   calculateMulticlassPM,
   findClassDescription,
   reconcileClassLevels,
@@ -912,7 +913,7 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
     const classData = CLASSES.find((c) => c.name === className);
     if (!classData) return sheet.pv;
 
-    const conMod = attributes.Constituição.value;
+    const conMod = attributes[getHpAttribute(sheet)].value;
     const pvBase = classData.pv + conMod;
     const pvPerLevel = Math.max(
       (customPVPerLevel ?? classData.addpv ?? 0) + conMod,
@@ -2192,7 +2193,9 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
   // Generate PV calculation formula string
   const getPVCalculationFormula = () => {
     if (sheetIsMulticlass && sheet.classLevels) {
-      const conMod = sheet.atributos.Constituição?.value || 0;
+      const hpAttribute = getHpAttribute(sheet);
+      const conMod = sheet.atributos[hpAttribute]?.value || 0;
+      const hpAttributeLabel = hpAttribute.slice(0, 3).toUpperCase();
       const lines: string[] = [];
       const classLevelCounters = new Map<string, number>();
       let runningTotal = 0;
@@ -2214,7 +2217,7 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
         runningTotal += subtotal;
 
         lines.push(
-          `Nv ${cl.level} — ${cl.className}: ${pvValue} (${label}) + ${conMod} (CON) = ${subtotal}`
+          `Nv ${cl.level} — ${cl.className}: ${pvValue} (${label}) + ${conMod} (${hpAttributeLabel}) = ${subtotal}`
         );
       });
 
@@ -2253,7 +2256,9 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
     const classData = CLASSES.find((c) => c.name === editedData.className);
     if (!classData) return '';
 
-    const conMod = editedData.attributes.Constituição.value;
+    const hpAttribute = getHpAttribute(sheet);
+    const conMod = editedData.attributes[hpAttribute].value;
+    const hpAttributeLabel = hpAttribute.slice(0, 3).toUpperCase();
     const pvPerLevel = editedData.customPVPerLevel ?? classData.addpv ?? 0;
     const pvBase = classData.pv + conMod;
     const pvFromLevels = (pvPerLevel + conMod) * (editedData.nivel - 1);
@@ -2283,9 +2288,9 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
       0
     );
 
-    let formula = `${classData.pv} (base) + ${conMod} (CON)`;
+    let formula = `${classData.pv} (base) + ${conMod} (${hpAttributeLabel})`;
     if (editedData.nivel > 1) {
-      formula += ` + [${pvPerLevel} (por nível) + ${conMod} (CON)] × ${
+      formula += ` + [${pvPerLevel} (por nível) + ${conMod} (${hpAttributeLabel})] × ${
         editedData.nivel - 1
       }`;
     }
@@ -3916,13 +3921,11 @@ const SheetInfoEditDrawer: React.FC<SheetInfoEditDrawerProps> = ({
                         <MenuItem value=''>
                           <em>Automático (o maior, exceto Carisma)</em>
                         </MenuItem>
-                        {Object.values(Atributo)
-                          .filter((attr) => attr !== Atributo.CARISMA)
-                          .map((attr) => (
-                            <MenuItem key={attr} value={attr}>
-                              {attr}
-                            </MenuItem>
-                          ))}
+                        {Object.values(Atributo).map((attr) => (
+                          <MenuItem key={attr} value={attr}>
+                            {attr}
+                          </MenuItem>
+                        ))}
                       </Select>
                       <FormHelperText>
                         Atributo que perde pontos por poderes da Tormenta no

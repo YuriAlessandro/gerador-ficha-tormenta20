@@ -1098,6 +1098,7 @@ const CharacterCreationWizardModal: React.FC<
             usedSkills={getAllUsedSkills()}
             cachedBenefits={selections.cachedOriginBenefits}
             cachedItems={selections.cachedOriginItems}
+            attributeModifiers={finalAttributeModifiers}
             baseAttributes={selections.baseAttributes}
             raceAttributes={selections.raceAttributes}
             race={raceForAttributes}
@@ -1114,6 +1115,7 @@ const CharacterCreationWizardModal: React.FC<
             onChange={(power) =>
               setSelections({ ...selections, propositoCriacaoPower: power })
             }
+            attributeModifiers={finalAttributeModifiers}
             baseAttributes={selections.baseAttributes}
             raceAttributes={selections.raceAttributes}
             race={raceForAttributes}
@@ -1207,6 +1209,7 @@ const CharacterCreationWizardModal: React.FC<
               setSelections({ ...selections, powerEffectSelections: rest });
             }}
             knownPowers={knownPowers}
+            attributeModifiers={finalAttributeModifiers}
             baseAttributes={selections.baseAttributes}
             raceAttributes={selections.raceAttributes}
             race={raceForAttributes}
@@ -1299,6 +1302,7 @@ const CharacterCreationWizardModal: React.FC<
               setSelections({ ...selections, powerEffectSelections: rest });
             }}
             knownPowers={knownPowers}
+            attributeModifiers={finalAttributeModifiers}
             baseAttributes={selections.baseAttributes}
             raceAttributes={selections.raceAttributes}
             race={raceForAttributes}

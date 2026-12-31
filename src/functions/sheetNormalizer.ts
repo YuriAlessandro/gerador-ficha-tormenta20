@@ -15,6 +15,7 @@ import { Atributo } from '../data/systems/tormenta20/atributos';
 import PROFICIENCIAS from '../data/systems/tormenta20/proficiencias';
 import { RACE_SIZES } from '../data/systems/tormenta20/races/raceSizes/raceSizes';
 import RACE_COUNTS_AS from '../data/systems/tormenta20/races/raceCountsAs';
+import { renameDentesAfiadosWeapon } from './dentesAfiadosWeapon';
 import { migrateNotesToJournal } from './playerJournal';
 import {
   migrateLegacyOficioArtesao,
@@ -1188,6 +1189,8 @@ export function normalizeSheet(sheet: CharacterSheet): void {
   sanitizeAttributeModifierMaps(sheet);
 
   sanitizeSheetElements(sheet);
+  // Depois do saneamento: percorre o histórico e a mochila.
+  renameDentesAfiadosWeapon(sheet);
 
   // Anotações livres antigas viram o primeiro nó do Diário do Jogador. Só age
   // em ficha que TEM anotação e ainda NÃO tem diário, e não apaga o texto

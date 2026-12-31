@@ -787,6 +787,23 @@ export function resolvePowerRequirements(
 }
 
 /**
+ * Escolhas dos poderes que uma troca de benefício da origem concede, com as
+ * que só aparecem depois de uma opção. `swaps` guarda cada resposta sob o nome
+ * do poder concedido, ao lado da escolha do poder de origem.
+ *
+ * O Golpe Pessoal fica de fora: o diálogo da troca não monta a build dele, e
+ * exigi-la aqui travaria o passo.
+ */
+export function getSwapGrantedRequirements(
+  swap: SelectionOptions | undefined,
+  swaps: ManualPowerSelections
+): ResolvedRequirement[] {
+  return (swap?.powers ?? [])
+    .flatMap((granted) => resolvePowerRequirements(granted, swaps))
+    .filter(({ requirement }) => requirement.type !== 'buildGolpePessoal');
+}
+
+/**
  * Perícia elegível num requisito `learnSkill`. Treino (padrão) só oferece o que
  * ainda não é treinado. Bônus (`skillBonusOnly`, vindo de `PickSkill`) aceita
  * perícia treinada, mas não Ofício sem treino: Ofício só é usado treinado e a

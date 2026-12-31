@@ -24,6 +24,7 @@ import {
 } from '@/data/systems/tormenta20/atributos';
 import { SupplementId } from '@/types/supplement.types';
 import { findClassDescription, getClassLevel } from '@/functions/multiclass';
+import { getCastingLevel } from '@/functions/spells/teurgiaAplicada';
 
 interface LevelBenefitsStepProps {
   simulatedSheet: CharacterSheet;
@@ -163,8 +164,21 @@ const LevelBenefitsStep: React.FC<LevelBenefitsStepProps> = ({
       spellPath &&
       typeof spellPath.spellCircleAvailableAtLevel === 'function'
     ) {
-      const oldCircle = spellPath.spellCircleAvailableAtLevel(classLevel - 1);
-      const newCircle = spellPath.spellCircleAvailableAtLevel(classLevel);
+      // Teurgia Aplicada soma ao nível da classe para o círculo máximo.
+      const castingLevel = getCastingLevel(
+        simulatedSheet,
+        activeClass.name,
+        classLevel,
+        { characterLevel: currentLevel }
+      );
+      const oldCircle = spellPath.spellCircleAvailableAtLevel(
+        isNewClass
+          ? classLevel - 1
+          : getCastingLevel(simulatedSheet, activeClass.name, classLevel - 1, {
+              characterLevel: currentLevel - 1,
+            })
+      );
+      const newCircle = spellPath.spellCircleAvailableAtLevel(castingLevel);
       if (newCircle > oldCircle) {
         hasNewSpellCircle = true;
         newSpellCircle = newCircle;

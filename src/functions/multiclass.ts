@@ -21,8 +21,10 @@ import {
 } from '@/data/systems/tormenta20/classes/arcanista';
 import { Atributo } from '@/data/systems/tormenta20/atributos';
 import { SpellSchool } from '@/interfaces/Spells';
+import { isBonusActive } from './bonusConditions';
 import { isClassOrVariantOf } from './general';
 import { resolveSchoolChoice } from './spellPathUtils';
+import { getCastingLevel } from './spells/teurgiaAplicada';
 
 /**
  * Verifica se a sheet tem multiclasse.
@@ -207,67 +209,66 @@ export function findClassDescription(
 }
 
 /**
- * Calcula PV total para multiclasse.
- *
- * Fórmula:
- * - Classe primária: pv (base) + conMod + max(addpv + conMod, 1) * (primaryLevel - 1)
- * - Classes secundárias: max(addpv + conMod, 1) * secondaryLevel (sem base)
- * - CON negativo reduz o PV mas o ganho mínimo por nível é 1
- * - Bonus: bonusPV, manualPVEdit, customPVPerLevel
+ * Atributo somado aos PV: Constituição, ou o que um poder puser no lugar dela
+ * (Dom da Esperança: Sabedoria).
  */
-export function calculateMulticlassPV(sheet: CharacterSheet): number {
-  if (!isMulticlass(sheet)) {
-    // Fallback: fórmula mono-classe padrão
-    const addPVPerLevel = sheet.customPVPerLevel ?? sheet.classe.addpv ?? 0;
-    const conMod = sheet.atributos.Constituição?.value || 0;
-    // Constituição negativa reduz PV, mas ganho mínimo por nível é 1
-    const pvPerLevelGain = Math.max(addPVPerLevel + conMod, 1);
-    return (sheet.classe.pv || 0) + conMod + pvPerLevelGain * (sheet.nivel - 1);
-  }
+export function getHpAttribute(sheet: CharacterSheet): Atributo {
+  const replacement = (sheet.sheetBonuses ?? []).find(
+    (bonus) =>
+      bonus.target.type === 'HPAttributeReplacement' &&
+      isBonusActive(sheet, bonus)
+  );
+  return replacement?.target.type === 'HPAttributeReplacement'
+    ? replacement.target.newAttribute
+    : Atributo.CONSTITUICAO;
+}
 
-  const classLevelsMap = getClassLevelsMap(sheet);
-  const primaryClassName = sheet.classLevels![0].className;
+/**
+ * PV antes dos bônus de poderes, mono ou multiclasse. Só o atributo muda com
+ * `hpAttribute`; os PV de cada nível continuam sendo os da classe do nível.
+ *
+ * - Classe primária: pv (base) + atributo + max(addpv + atributo, 1) por nível
+ * - Classes secundárias: max(addpv + atributo, 1) por nível (sem base)
+ * - Atributo negativo reduz o PV, mas o ganho mínimo por nível é 1
+ * - Soma `bonusPV` e `manualPVEdit`; `customPVPerLevel` troca o addpv
+ */
+export function calculateMulticlassPV(
+  sheet: CharacterSheet,
+  hpAttribute: Atributo = getHpAttribute(sheet)
+): number {
+  const attrValue = sheet.atributos[hpAttribute]?.value || 0;
+  const gainPerLevel = (addpv: number) => Math.max(addpv + attrValue, 1);
   let totalPV = 0;
 
-  // Constituição negativa reduz PV, mas ganho mínimo por nível é 1
-  const conMod = sheet.atributos.Constituição?.value || 0;
+  if (!isMulticlass(sheet)) {
+    const addpv = sheet.customPVPerLevel ?? sheet.classe.addpv ?? 0;
+    totalPV =
+      (sheet.classe.pv || 0) +
+      attrValue +
+      gainPerLevel(addpv) * (sheet.nivel - 1);
+  } else {
+    const primaryClassName = sheet.classLevels![0].className;
+    getClassLevelsMap(sheet).forEach((classLevel, className) => {
+      const subname = sheet.classLevels!.find(
+        (cl) => cl.className === className
+      )?.classSubname;
+      const classDesc = findClassDescription(className, subname);
+      if (!classDesc) return;
 
-  classLevelsMap.forEach((classLevel, className) => {
-    const isPrimary = className === primaryClassName;
-    // Encontrar a ClassDescription para obter pv/addpv
-    const subname = sheet.classLevels!.find(
-      (cl) => cl.className === className
-    )?.classSubname;
-    const classDesc = findClassDescription(className, subname);
-
-    if (!classDesc) return;
-
-    if (isPrimary) {
-      // Classe primária: base PV + conMod + max(addpv + conMod, 1) * (classLevel - 1)
-      const addpv =
-        className === sheet.classe.name
-          ? sheet.customPVPerLevel ?? classDesc.addpv
-          : classDesc.addpv;
-      const pvPerLevelGain = Math.max(addpv + conMod, 1);
-      totalPV += classDesc.pv + conMod + pvPerLevelGain * (classLevel - 1);
-    } else {
-      // Classes secundárias: max(addpv + conMod, 1) por nível (sem base PV)
-      const pvPerLevelGain = Math.max(classDesc.addpv + conMod, 1);
-      totalPV += pvPerLevelGain * classLevel;
-    }
-  });
-
-  // Add bonus PV if defined
-  if (sheet.bonusPV) {
-    totalPV += sheet.bonusPV;
+      if (className === primaryClassName) {
+        const addpv =
+          className === sheet.classe.name
+            ? sheet.customPVPerLevel ?? classDesc.addpv
+            : classDesc.addpv;
+        totalPV +=
+          classDesc.pv + attrValue + gainPerLevel(addpv) * (classLevel - 1);
+      } else {
+        totalPV += gainPerLevel(classDesc.addpv) * classLevel;
+      }
+    });
   }
 
-  // Add manual PV edit if defined
-  if (sheet.manualPVEdit) {
-    totalPV += sheet.manualPVEdit;
-  }
-
-  return totalPV;
+  return totalPV + (sheet.bonusPV || 0) + (sheet.manualPVEdit || 0);
 }
 
 /**
@@ -564,6 +565,26 @@ export function resolveClassSetup(
   );
 }
 
+/**
+ * Subtipo do Arcanista (Mago, Bruxo ou Feiticeiro), seja ele a classe
+ * principal ou uma secundária. `undefined` para quem não é Arcanista.
+ */
+export function getArcanistaSubtype(sheet: CharacterSheet): string | undefined {
+  const isPrimary = sheet.classe?.name === 'Arcanista';
+  if (isPrimary && sheet.classe.subname) return sheet.classe.subname;
+  const isSecondary = sheet.classLevels?.some(
+    (entry) => entry.className === 'Arcanista'
+  );
+  if (!isPrimary && !isSecondary) return undefined;
+  // Direto do setup, e não por `resolveClassSetup`: ao filtrar poderes, o
+  // assistente põe a classe do nível em `classe` (sem o subnome), e ele a
+  // tomaria pela principal.
+  return (
+    sheet.multiclassSetups?.Arcanista ??
+    inferLegacyClassSetup(sheet, 'Arcanista')
+  )?.arcanistaSubtype;
+}
+
 export interface ClassSpellPath {
   spellPath: SpellPath;
   /**
@@ -575,7 +596,9 @@ export interface ClassSpellPath {
 }
 
 /**
- * SpellPath (com as funções) de uma classe da ficha, no nível dela.
+ * SpellPath (com as funções) de uma classe da ficha, SEM os efeitos de poderes
+ * que mexem no nível de conjuração. Quem quer saber o que o personagem lança
+ * usa `getClassSpellPath`.
  *
  * A principal mora em `sheet.classe`. A secundária é reconstruída do que foi
  * gravado em `multiclassSpellPaths`, que é serializado e não traz as funções —
@@ -583,7 +606,7 @@ export interface ClassSpellPath {
  * subtipo vem do setup gravado; sem ele o registry cairia no setup()
  * aleatório. Ficha antiga sem o campo cai no registry/setup da classe.
  */
-export function getClassSpellPath(
+export function getRawClassSpellPath(
   sheet: CharacterSheet,
   className: string
 ): ClassSpellPath | undefined {
@@ -618,6 +641,28 @@ export function getClassSpellPath(
 }
 
 /**
+ * SpellPath de uma classe da ficha com o círculo por nível já contando a
+ * Teurgia Aplicada: quem chama passa o nível real na classe. Devolve cópia,
+ * porque o caminho pode ser o objeto do registry.
+ */
+export function getClassSpellPath(
+  sheet: CharacterSheet,
+  className: string
+): ClassSpellPath | undefined {
+  const resolved = getRawClassSpellPath(sheet, className);
+  const circleAt = resolved?.spellPath.spellCircleAvailableAtLevel;
+  if (!resolved || typeof circleAt !== 'function') return resolved;
+  return {
+    ...resolved,
+    spellPath: {
+      ...resolved.spellPath,
+      spellCircleAvailableAtLevel: (level) =>
+        circleAt(getCastingLevel(sheet, className, level)),
+    },
+  };
+}
+
+/**
  * Maior círculo de magia que o personagem lança (0 se não conjura), olhando a
  * classe principal E as secundárias, cada uma no SEU nível de classe — nunca
  * no nível total da ficha.
@@ -633,7 +678,8 @@ export function getHighestSpellCircle(
   const circles: { spellType: SpellPath['spellType']; circle: number }[] = [];
 
   const primaryName = sheet.classe?.name;
-  const primaryPath = sheet.classe?.spellPath;
+  const primaryPath =
+    primaryName && getClassSpellPath(sheet, primaryName)?.spellPath;
   if (
     primaryPath &&
     typeof primaryPath.spellCircleAvailableAtLevel === 'function'

@@ -12,7 +12,10 @@ import {
   OriginItemChoices,
   removeGrantedOriginItems,
 } from './originItems';
-import { reverseLearnedAbilityEffects } from './reverseSheetActions';
+import {
+  reverseLearnedAbilityEffects,
+  reverseSheetActionChange,
+} from './reverseSheetActions';
 
 /**
  * Mantém as escolhas de item quando o jogador só editou os benefícios da MESMA
@@ -207,6 +210,72 @@ export function removeOriginBenefits(
 }
 
 /**
+ * Tira UMA cópia do poder que `ownerName` concedeu e reverte as ações dela.
+ *
+ * O histórico não diz qual cópia cada entrada aplicou. Com uma cópia só, são
+ * todas as do nome; com mais de uma, as vizinhas da entrada da concessão, que
+ * o `applyPower` grava junto dela (antes, no poder de classe; depois, no geral).
+ */
+function reverseGrantedCopy(
+  sheet: CharacterSheet,
+  ownerName: string,
+  grantedName: string
+): void {
+  const history = sheet.sheetActionHistory ?? [];
+  const copies = [
+    ...(sheet.generalPowers ?? []),
+    ...(sheet.classPowers ?? []),
+  ].filter((p) => p.name === grantedName).length;
+
+  let reverting = history.filter((entry) => entry.powerName === grantedName);
+  if (copies > 1) {
+    const grantIndex = history.findIndex(
+      (entry) =>
+        entry.powerName === ownerName &&
+        entry.changes.some(
+          (c) =>
+            (c.type === 'PowerAdded' || c.type === 'ClassPowerAdded') &&
+            c.powerName === grantedName
+        )
+    );
+    const step = history[grantIndex]?.changes.some(
+      (c) => c.type === 'ClassPowerAdded'
+    )
+      ? -1
+      : 1;
+    reverting = [];
+    for (
+      let i = grantIndex + step;
+      history[i]?.powerName === grantedName;
+      i += step
+    ) {
+      reverting.push(history[i]);
+    }
+  }
+
+  [...reverting]
+    .reverse()
+    .forEach((entry) =>
+      entry.changes.forEach((change) =>
+        reverseSheetActionChange(sheet, change, grantedName, reverting)
+      )
+    );
+  sheet.sheetActionHistory = history.filter(
+    (entry) => !reverting.includes(entry)
+  );
+
+  const dropOne = <T extends { name: string }>(powers: T[] = []): T[] => {
+    const index = powers.map((p) => p.name).lastIndexOf(grantedName);
+    return powers.filter((_p, i) => i !== index);
+  };
+  if ((sheet.classPowers ?? []).some((p) => p.name === grantedName)) {
+    sheet.classPowers = dropOne(sheet.classPowers);
+  } else {
+    sheet.generalPowers = dropOne(sheet.generalPowers);
+  }
+}
+
+/**
  * Zera a escolha de um poder de origem para que ela possa ser refeita.
  *
  * Existe porque "trocar o poder escolhido" (Cosmopolita, uma vez por aventura;
@@ -228,7 +297,15 @@ export function removeOriginBenefits(
  */
 export function resetOriginPowerChoice(
   sheet: CharacterSheet,
-  power: OriginPower
+  power: OriginPower,
+  options: {
+    /**
+     * Desfaz também o que o poder concedido aplicou (as magias do Conhecimento
+     * Mágico), sem tocar em outra cópia dele na ficha. Só para quem reaplica a
+     * escolha com as respostas do poder novo.
+     */
+    reverseGranted?: boolean;
+  } = {}
 ): void {
   const grantedGeneral = new Set<string>();
   const grantedClass = new Set<string>();
@@ -243,12 +320,16 @@ export function resetOriginPowerChoice(
       })
     );
 
-  if (grantedGeneral.size > 0) {
+  if (options.reverseGranted) {
+    [...grantedGeneral, ...grantedClass].forEach((name) =>
+      reverseGrantedCopy(sheet, power.name, name)
+    );
+  } else if (grantedGeneral.size > 0) {
     sheet.generalPowers = (sheet.generalPowers ?? []).filter(
       (p) => !grantedGeneral.has(p.name)
     );
   }
-  if (grantedClass.size > 0) {
+  if (!options.reverseGranted && grantedClass.size > 0) {
     sheet.classPowers = (sheet.classPowers ?? []).filter(
       (p) => !grantedClass.has(p.name)
     );

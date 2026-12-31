@@ -48,6 +48,7 @@ import {
   countRequirementSelections,
   isRequirementApplicable,
   resolvePowerRequirements,
+  getSwapGrantedRequirements,
   resolveLearnSkillRemainingPick,
   ResolvedRequirement,
 } from '@/functions/powers/manualPowerSelection';
@@ -79,6 +80,7 @@ import {
   getSchoolChoiceConfig,
 } from '@/functions/spellPathUtils';
 import { getPendingAppendedSchools } from '@/functions/spells/spellSchoolEditing';
+import { getCastingLevel } from '@/functions/spells/teurgiaAplicada';
 import {
   countNaturalWeapons,
   getCompanionTrickDefinition,
@@ -720,7 +722,12 @@ export function getLevelUpSpellInfo(
 
   // Devoto de deus menor: a divindade limita o círculo, mesmo que o nível já
   // desse acesso a círculos superiores.
-  const levelCircle = spellPath.spellCircleAvailableAtLevel(selectedClassLevel);
+  const levelCircle = spellPath.spellCircleAvailableAtLevel(
+    getCastingLevel(sheet, selectedClassName, selectedClassLevel, {
+      power: getSelectedLevelUpPower(selection),
+      characterLevel: ctx.level,
+    })
+  );
   const deityMaxCircle = getDeityMaxSpellCircleFor(
     initialSheet.devoto?.divindade?.statusDivino,
     spellPath.spellType
@@ -1225,9 +1232,19 @@ export function isLevelUpStepComplete(
     }
 
     // Passo opcional: quem não quer trocar segue direto. Uma troca começada
-    // pela metade é descartada no apply (exige `powers` preenchido).
-    case 'Benefício da Origem':
-      return true;
+    // pela metade é descartada no apply (exige `powers` preenchido). Trocou por
+    // um poder que pede escolhas (Conhecimento Mágico)? Elas são obrigatórias:
+    // sem isso o apply sortearia as magias em silêncio.
+    case 'Benefício da Origem': {
+      const swaps = selection.originPowerSwaps ?? {};
+      return getLevelUpSwappableOriginPowers(ctx).every((power) =>
+        areLevelUpRequirementsSatisfied(
+          ctx,
+          getSwapGrantedRequirements(swaps[power.name], swaps),
+          swaps
+        )
+      );
+    }
 
     case 'Perícias por Patamar': {
       const allEffectSelections = selection.powerEffectSelections || {};
